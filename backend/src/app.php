@@ -67,6 +67,7 @@ use Radiv\Measurements;
 use Radiv\Providers;
 use Radiv\Seo;
 use Radiv\Sfmn;
+use Radiv\SfmnAudit;
 use Radiv\Store;
 use Radiv\Updater;
 
@@ -181,6 +182,11 @@ try {
         }
         Http\send_json(200, $challenge);
         exit;
+    }
+
+    // Requête interne de la comparaison SFMN (jeton secret, voir SfmnAudit\loopback_trigger) : sans jeton valide, 404 comme n'importe quelle adresse inconnue.
+    if ($method === 'POST' && $path === '/api/audit-tick') {
+        if (SfmnAudit\loopback_endpoint()) exit;
     }
 
     if ($method === 'POST' && $path === '/api/contact') {

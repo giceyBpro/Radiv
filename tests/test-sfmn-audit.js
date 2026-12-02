@@ -30,5 +30,24 @@ t('lancement manuel, demain déjà démarré : rien à lancer', m.plan3 === 'tom
 t('les visites ne touchent pas à la journée de demain avant 1 h, puis la terminent (3 cas restants)', m.visite_avant_1h === 'rien_a_faire' && exec(m.demain_apres_1h.map((x) => (x === 'cas_execute' ? 'cas_execute' : x))) === 3 && m.demain_apres_1h.at(-1) === 'jour_termine', JSON.stringify(m.demain_apres_1h));
 t('essai manuel possible avant activation et avant 1 h du matin', m.desactive_avant_1h[0] === 'today' && m.desactive_avant_1h[1].startsWith('cas_execute'), JSON.stringify(m.desactive_avant_1h));
 t('SFMN indisponible : le lancement manuel ne la martèle pas (un nouvel essai est programmé)', m.indisponible.length === 5 && m.indisponible.at(-1) === 'nouvel_essai_programme', JSON.stringify(m.indisponible));
+const d = out.due;
+t('cas dû : oui quand un jour est à faire ; non avant 1 h, non si le délai de 120 s n\'est pas écoulé, non si le jour est fait, non pour demain en avance', d.a_faire === true && d.avant_1h === false && d.delai_non_ecoule === false && d.deja_fait === false && d.demain_en_avance === false, JSON.stringify(d));
+// Requête interne (serveur sans fastcgi_finish_request) : POST /api/audit-tick avec jeton secret
+(async () => {
+  const { spawn } = require('child_process'); const ROOT = path.join(__dirname, '..'); const PORT = 8105; const BASE = `http://127.0.0.1:${PORT}`;
+  const hdir = fs.mkdtempSync(path.join(os.tmpdir(), 'sfmn-loop-'));
+  const token = execFileSync('php', [path.join(__dirname, 'sfmn-audit-cli.php'), hdir, 'prepare'], { encoding: 'utf8' });
+  const srv = spawn('php', ['-S', `127.0.0.1:${PORT}`, '-t', path.join(ROOT, 'public'), path.join(ROOT, 'tests/dev-router.php')], { env: { ...process.env, DATA_DIR: hdir, SITE_PUBLIC_URL: BASE, SFMN_CALCULATOR_URL: '' }, stdio: 'ignore' });
+  await new Promise((r) => setTimeout(r, 1200));
+  const post = (h) => fetch(`${BASE}/api/audit-tick`, { method: 'POST', headers: h });
+  const r0 = await post({}); const r1 = await post({ 'X-Audit-Token': 'f'.repeat(64) });
+  t('requête interne sans jeton ou avec un mauvais jeton : 404', r0.status === 404 && r1.status === 404, `${r0.status} ${r1.status}`);
+  const r2 = await post({ 'X-Audit-Token': token });
+  const st = JSON.parse(fs.readFileSync(path.join(hdir, 'var/sfmn-audit/state.json'), 'utf8'));
+  t('requête interne avec le bon jeton : 204 et un cas est calculé', r2.status === 204 && st.current && st.current.cases.some((c) => c.category), `${r2.status} ${JSON.stringify(st.current && st.current.cases.map((c) => c.category))}`);
+  srv.kill(); fs.rmSync(hdir, { recursive: true, force: true }); fs.rmSync(dir, { recursive: true, force: true });
+  console.log(`\n${pass} réussis, ${fail} échec(s)`); process.exit(fail ? 1 : 0);
+})();
+return;
 fs.rmSync(dir, { recursive: true, force: true });
 console.log(`\n${pass} réussis, ${fail} échec(s)`); process.exit(fail ? 1 : 0);

@@ -470,20 +470,100 @@ function batch(int $budgetSeconds = 1500, ?callable $sleep = null, ?callable $cl
 
 // --- Déclenchement par la première visite ---------------------------------------------------------------------------------------------
 
-// Appelé en fin de requête (après envoi de la réponse) : ne fait quelque chose que si l'audit est activé, si un cas est dû et si le
-// serveur permet de rendre la réponse au visiteur AVANT de travailler (sinon rien : le visiteur ne doit jamais attendre la SFMN).
+// Un cas (ou un nouveau jour) est-il dû maintenant ? Contrôle léger, sans effet de bord, fait avant de déranger quoi que ce soit.
+function work_due(array $state, int $now): bool
+{
+    if ($now - (int) ($state['last_request_at'] ?? 0) < MIN_GAP_SECONDS) return false;
+    $cur = $state['current'] ?? null;
+    if (is_array($cur)) return $now >= start_of((string) $cur['date']) && (int) ($cur['retry_at'] ?? 0) <= $now;
+    $copy = $state;
+    return pending_dates($copy, $now) !== [];
+}
+
+function trigger_file(): string { return dir() . '/trigger.json'; }
+
+// Dernier contrôle fait à l'occasion d'une visite et son issue (affiché dans l'administration pour comprendre ce qui se passe).
+function trigger_note(string $outcome): void
+{
+    @file_put_contents(trigger_file(), json_encode(['at' => time(), 'outcome' => $outcome]));
+}
+
+function last_trigger(): ?array
+{
+    $raw = @file_get_contents(trigger_file());
+    $d = $raw === false ? null : json_decode($raw, true);
+    return is_array($d) ? $d : null;
+}
+
+// Jeton secret de la requête interne (créé au premier besoin) : seul le site lui-même l'envoie à sa propre adresse.
+function token(): string
+{
+    $file = dir() . '/token';
+    $raw = is_file($file) ? trim((string) @file_get_contents($file)) : '';
+    if (preg_match('/^[0-9a-f]{64}$/', $raw) !== 1) {
+        if (!Config\ensure_private_dir(dir())) return '';
+        $raw = bin2hex(random_bytes(32));
+        @file_put_contents($file, $raw . "\n", LOCK_EX);
+        @chmod($file, 0600);
+    }
+    return $raw;
+}
+
+// Serveur sans « fastcgi_finish_request » : le site s'envoie à lui-même une requête interne (POST /api/audit-tick, jeton secret) qu'il n'attend pas ;
+// c'est cette requête qui fait le travail, le visiteur n'est retardé que d'une fraction de seconde. Renvoie false si la requête n'a pas pu partir.
+function loopback_trigger(): bool
+{
+    $url = Config\site_public_url();
+    $parts = $url === '' ? false : parse_url($url);
+    $token = token();
+    if (!$parts || empty($parts['host']) || $token === '') return false;
+    $tls = ($parts['scheme'] ?? 'https') === 'https';
+    $port = (int) ($parts['port'] ?? ($tls ? 443 : 80));
+    $socket = @stream_socket_client(($tls ? 'tls' : 'tcp') . '://' . $parts['host'] . ':' . $port, $errno, $errstr, 2.0, STREAM_CLIENT_CONNECT);
+    if (!$socket) return false;
+    stream_set_timeout($socket, 1);
+    $request = "POST /api/audit-tick HTTP/1.1\r\nHost: " . $parts['host'] . "\r\nX-Audit-Token: {$token}\r\nContent-Length: 0\r\nConnection: close\r\nUser-Agent: radiv-audit-loopback\r\n\r\n";
+    $ok = @fwrite($socket, $request) !== false;
+    @fclose($socket); // on n'attend pas la réponse : le travail continue côté serveur (ignore_user_abort)
+    return $ok;
+}
+
+// Requête interne : exécute un pas, sans rien renvoyer d'utile (le demandeur est déjà parti).
+function loopback_endpoint(): bool
+{
+    $given = (string) ($_SERVER['HTTP_X_AUDIT_TOKEN'] ?? '');
+    $token = is_file(dir() . '/token') ? trim((string) @file_get_contents(dir() . '/token')) : '';
+    if ($token === '' || !hash_equals($token, $given)) return false;
+    ignore_user_abort(true);
+    @set_time_limit(150);
+    http_response_code(204);
+    header('Content-Length: 0');
+    if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+    try { tick(); } catch (\Throwable $e) { error_log('[SFMN-AUDIT] requête interne : ' . $e->getMessage()); }
+    return true;
+}
+
+// Appelé en fin de requête de page : ne fait quelque chose que si l'audit est activé ET si un cas est dû. Le visiteur n'attend jamais la SFMN :
+// soit la réponse est déjà partie (fastcgi_finish_request), soit le travail est confié à une requête interne que l'on n'attend pas.
 function maybe_tick(): void
 {
     try {
         $marker = dir() . '/.last-check';
         if (is_file($marker) && time() - (int) @filemtime($marker) < 30) return;
-        if (!is_file(state_file()) || !enabled()) return;
-        if (!function_exists('fastcgi_finish_request')) return;
+        if (!is_file(state_file())) return;
         @touch($marker);
-        fastcgi_finish_request();
-        @set_time_limit(120);
-        ignore_user_abort(true);
-        tick();
+        $state = load_state();
+        if (empty($state['enabled'])) { trigger_note('desactive'); return; }
+        if (!work_due($state, time())) { trigger_note('rien_a_faire'); return; }
+        if (function_exists('fastcgi_finish_request')) {
+            trigger_note('lance_directement');
+            fastcgi_finish_request();
+            @set_time_limit(120);
+            ignore_user_abort(true);
+            tick();
+            return;
+        }
+        trigger_note(loopback_trigger() ? 'lance_par_requete_interne' : 'requete_interne_impossible');
     } catch (\Throwable $e) {
         error_log('[SFMN-AUDIT] ' . get_class($e) . ' : ' . $e->getMessage());
     }
