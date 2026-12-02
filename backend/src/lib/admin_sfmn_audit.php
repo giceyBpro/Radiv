@@ -24,6 +24,11 @@ function sfmn_audit_card(string $csrf): string
     if ($on && $state['enabled_at'] !== '') $out .= '<p class="small">Activée le ' . h($state['enabled_at']) . ' par ' . h($state['enabled_by']) . '.</p>';
     $cron = SfmnAudit\last_cron();
     $out .= '<p class="small">Tâche planifiée (facultative) : ' . ($cron > 0 ? 'dernier passage le ' . h(gmdate('Y-m-d H:i', $cron)) . ' UTC.' : 'aucun passage enregistré (la première visite du site après 1 h déclenche alors le travail).') . '</p>';
+    $trig = SfmnAudit\last_trigger();
+    $why = ['desactive' => 'comparaison désactivée', 'rien_a_faire' => 'rien à faire pour le moment (journée traitée, délai entre deux appels ou avant 1 h)',
+        'lance_directement' => 'travail lancé après la réponse au visiteur', 'lance_par_requete_interne' => 'travail confié à une requête interne du site',
+        'requete_interne_impossible' => 'requête interne impossible (le site n\'a pas pu s\'appeler lui-même : essayez le bouton ci-dessous ou une tâche cron)'];
+    $out .= '<p class="small">Dernier contrôle à l\'occasion d\'une visite : ' . ($trig ? h(gmdate('Y-m-d H:i', (int) $trig['at'])) . ' UTC, ' . h($why[$trig['outcome']] ?? $trig['outcome']) . '.' : 'aucun pour le moment (il faut une visite d\'une page du site après l\'activation).') . '</p>';
     $cur = $state['current'] ?? null;
     if (is_array($cur)) {
         $done = count(array_filter($cur['cases'], static fn ($c) => isset($c['category'])));

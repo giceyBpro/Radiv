@@ -12,6 +12,9 @@ require __DIR__ . '/../core/src/bootstrap.php';
 foreach (['sfmn', 'sfmn_audit'] as $f) require __DIR__ . "/../backend/src/lib/{$f}.php";
 use Radiv\SfmnAudit as A;
 
+if (($argv[2] ?? '') === 'prepare') { // pour le test HTTP de la requête interne : audit activé, retard de deux jours, jeton affiché
+    A\set_enabled(true, 'test'); $st = A\load_state(); $st['last_day_done'] = A\local_date(time() - 2 * 86400); A\save_state($st); echo A\token(); exit;
+}
 $now = (int) (new DateTimeImmutable('2026-11-25 09:00:00', new DateTimeZone('Europe/Paris')))->getTimestamp();
 $mails = [];
 $mailer = static function (string $subject, string $html) use (&$mails): array { $mails[] = ['subject' => $subject, 'html' => $html]; return ['ok' => true]; };
@@ -96,4 +99,9 @@ $reset(); A\set_enabled(false, 'test'); $pre = (int) (new DateTimeImmutable('202
 $s2 = A\load_state(); $s2['last_day_done'] = '2026-11-24'; A\save_state($s2);
 $r = A\manual_run($sl, $ck, ['sfmn' => $same, 'mailer' => $mailer]); $out['manuel']['desactive_avant_1h'] = [$r['plan'], $r['log'][0] ?? null];
 $mails = []; $reset(); $clock = $now; $r = A\manual_run($sl, $ck, ['sfmn' => $net, 'mailer' => $mailer]); $out['manuel']['indisponible'] = $r['log']; // une SFMN indisponible n'est pas martelée
+// 6. « un cas est-il dû ? » (contrôle léger avant de déclencher quoi que ce soit)
+$reset(); $st = A\load_state();
+$out['due'] = ['a_faire' => A\work_due($st, $now), 'delai_non_ecoule' => A\work_due(['last_request_at' => $now - 30] + $st, $now), 'avant_1h' => A\work_due($st, (int) (new DateTimeImmutable('2026-11-25 00:30:00', new DateTimeZone('Europe/Paris')))->getTimestamp())];
+$st['last_day_done'] = '2026-11-25'; $out['due']['deja_fait'] = A\work_due($st, $now);
+$st['current'] = ['date' => '2026-11-26', 'isotope' => 'radium223', 'cases' => [], 'retry_at' => 0]; $out['due']['demain_en_avance'] = A\work_due($st, $now);
 echo json_encode($out, JSON_UNESCAPED_UNICODE);
