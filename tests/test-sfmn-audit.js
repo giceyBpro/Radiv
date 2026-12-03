@@ -30,6 +30,7 @@ t('lancement manuel, demain déjà démarré : rien à lancer', m.plan3 === 'tom
 t('les visites ne touchent pas à la journée de demain avant 1 h, puis la terminent (3 cas restants)', m.visite_avant_1h === 'rien_a_faire' && exec(m.demain_apres_1h.map((x) => (x === 'cas_execute' ? 'cas_execute' : x))) === 3 && m.demain_apres_1h.at(-1) === 'jour_termine', JSON.stringify(m.demain_apres_1h));
 t('essai manuel possible avant activation et avant 1 h du matin', m.desactive_avant_1h[0] === 'today' && m.desactive_avant_1h[1].startsWith('cas_execute'), JSON.stringify(m.desactive_avant_1h));
 t('SFMN indisponible : le lancement manuel ne la martèle pas (un nouvel essai est programmé)', m.indisponible.length === 5 && m.indisponible.at(-1) === 'nouvel_essai_programme', JSON.stringify(m.indisponible));
+t('tolérance : période effective 2,669 j (RadIV) vs 2,68 j (SFMN, yttrium 90) = concordant ; 2,8 j = discordance ; une durée en jours différente = discordance', out.tolerance.proche === 'ok' && out.tolerance.loin === 'discordance' && out.tolerance.duree === 'discordance', JSON.stringify(out.tolerance));
 const d = out.due;
 t('cas dû : oui quand un jour est à faire ; non avant 1 h, non si le délai de 120 s n\'est pas écoulé, non si le jour est fait, non pour demain en avance', d.a_faire === true && d.avant_1h === false && d.delai_non_ecoule === false && d.deja_fait === false && d.demain_en_avance === false, JSON.stringify(d));
 // Requête interne (serveur sans fastcgi_finish_request) : POST /api/audit-tick avec jeton secret
