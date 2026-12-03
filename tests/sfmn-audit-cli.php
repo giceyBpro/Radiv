@@ -99,6 +99,11 @@ $reset(); A\set_enabled(false, 'test'); $pre = (int) (new DateTimeImmutable('202
 $s2 = A\load_state(); $s2['last_day_done'] = '2026-11-24'; A\save_state($s2);
 $r = A\manual_run($sl, $ck, ['sfmn' => $same, 'mailer' => $mailer]); $out['manuel']['desactive_avant_1h'] = [$r['plan'], $r['log'][0] ?? null];
 $mails = []; $reset(); $clock = $now; $r = A\manual_run($sl, $ck, ['sfmn' => $net, 'mailer' => $mailer]); $out['manuel']['indisponible'] = $r['log']; // une SFMN indisponible n'est pas martelée
+// 5b. tolérance sur la période effective : 2,669 j (RadIV) contre 2,68 j (SFMN, yttrium 90) passe ; 2,8 j non ; les durées restent exactes
+$base = A\engine_calculate(['isotope_code' => 'microspheres_90y', 'dose_rate' => 735.4, 'patient_size_cm' => 170]);
+$near = $base; $near['effective_days'] = 2.68; $far = $base; $far['effective_days'] = 2.8; $days = $base; $days['recommendations_days']['conjointe_enceinte'] += 1;
+$out['tolerance'] = ['proche' => A\classify($base, $near)['category'], 'loin' => A\classify($base, $far)['category'], 'duree' => A\classify($base, $days)['category'], 'base' => $base['effective_days']];
+
 // 6. « un cas est-il dû ? » (contrôle léger avant de déclencher quoi que ce soit)
 $reset(); $st = A\load_state();
 $out['due'] = ['a_faire' => A\work_due($st, $now), 'delai_non_ecoule' => A\work_due(['last_request_at' => $now - 30] + $st, $now), 'avant_1h' => A\work_due($st, (int) (new DateTimeImmutable('2026-11-25 00:30:00', new DateTimeZone('Europe/Paris')))->getTimestamp())];

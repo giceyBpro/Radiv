@@ -36,6 +36,8 @@ const RETRY_AFTER_SECONDS = 3600;
 const KEEP_RUNS = 120;             // rapports quotidiens conservés
 const TZ = 'Europe/Paris';
 
+const INTERMEDIATE_TOLERANCE = 0.01; // écart relatif admis sur la période effective et le débit de dose calculé (pas sur les durées)
+
 const DOSE_RATE_MIN = 300;         // µSv/h : valeurs élevées, aberrantes en clinique
 const DOSE_RATE_MAX = 1500;
 const SIZE_MIN = 120;              // cm
@@ -176,9 +178,13 @@ function classify(array $engine, array $sfmn): array
             $diffs[] = ['champ' => $key, 'radiv' => $mine, 'sfmn' => $other, 'ecart' => ($mine !== null && $other !== null) ? abs((float) $mine - (float) $other) : null];
         }
     }
-    foreach (['effective_days' => 0.01, 'computed_dose_rate' => 0.01] as $field => $tolerance) {
+    // Champs intermédiaires (période effective, débit de dose calculé) : la SFMN les affiche arrondis (2 décimales) et peut utiliser une période
+    // physique très légèrement différente (ex. yttrium 90 : 2,669 j chez RadIV, 2,68 j chez la SFMN, sans effet sur les durées en jours) : tolérance de 1 %.
+    // Les durées de restriction, elles, sont comparées exactement.
+    foreach (['effective_days', 'computed_dose_rate'] as $field) {
         $mine = $engine[$field] ?? null;
         $other = $sfmn[$field] ?? null;
+        $tolerance = 0.01 + INTERMEDIATE_TOLERANCE * abs((float) $mine);
         if ($other !== null && $mine !== null && !num_equal($mine, $other, $tolerance)) {
             $diffs[] = ['champ' => $field, 'radiv' => $mine, 'sfmn' => $other, 'ecart' => abs((float) $mine - (float) $other)];
         }
