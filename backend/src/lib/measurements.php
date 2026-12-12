@@ -127,6 +127,7 @@ function maintenance(): void
     if (is_file($marker) && time() - (int) filemtime($marker) < 86400) return;
     @touch($marker);
     purge_old_logs();
+    if (function_exists('Radiv\\ContactArchive\\purge')) \Radiv\ContactArchive\purge(); // messages de contact de plus de 6 mois
 }
 
 function rotate_if_needed(string $file): void
