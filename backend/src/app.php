@@ -36,6 +36,8 @@ require __DIR__ . '/lib/admin_login.php';
 require __DIR__ . '/lib/admin_security.php';
 require __DIR__ . '/lib/fiches.php';
 require __DIR__ . '/lib/admin_fiches.php';
+require __DIR__ . '/lib/contact_archive.php';
+require __DIR__ . '/lib/admin_messages.php';
 require __DIR__ . '/lib/sfmn_audit.php';
 require __DIR__ . '/lib/admin_sfmn_audit.php';
 require __DIR__ . '/lib/updater.php';
@@ -57,6 +59,7 @@ use RivEngine as Calculation;
 use Radiv\Captcha;
 use Radiv\Config;
 use Radiv\Contact;
+use Radiv\ContactArchive;
 use Radiv\Frontend;
 use Radiv\Geo;
 use Radiv\Http;
@@ -234,7 +237,9 @@ try {
             Http\send_json(400, ['ok' => false, 'error' => 'Échec de la vérification anti-robots : relancez-la et renvoyez le message.']);
             exit;
         }
+        $archiveId = ContactArchive\save($email, $message, $ip);   // conservé 6 mois (administration, onglet Messages), avant l'envoi : rien n'est perdu si le SMTP échoue
         $sent = Contact\send_contact_email($email, $message, $ip, Measurements\now_iso());
+        ContactArchive\mark_sent($archiveId, !empty($sent['ok']));
         if (!$sent['ok']) {
             Http\send_json(500, ['ok' => false, 'error' => 'Échec envoi email.']);
             exit;

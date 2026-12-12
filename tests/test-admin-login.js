@@ -63,6 +63,15 @@ const php = (code) => execFileSync('php', ['-r', `define('RADIV_ENTRY',1); requi
   rl.forEach((f) => fs.unlinkSync(f)); // remise à zéro pour la suite
   cookie = ''; await login({ code: totp(secret, Date.now() / 1000 + 30) }); // pas suivant : le précédent est déjà consommé
   // Fiches d'information (brouillons) : visibles seulement connecté, jamais publiquement.
+  // Messages du formulaire de contact : conservés 6 mois, consultables et supprimables dans l'onglet « Messages »
+  const msgId = execFileSync('php', [path.join(__dirname, 'contact-archive-cli.php'), path.join(data, 'var'), 'seed'], { encoding: 'utf8' }).trim();
+  const ml = await req('GET', '/auth/messages');
+  t('onglet Messages : message listé (expéditeur, état de l\'envoi), durée de conservation de 6 mois annoncée', ml.status === 200 && /patient@example\.org/.test(ml.text) && /badge good">envoyé/.test(ml.text) && /6 mois/.test(ml.text));
+  const md = await req('GET', `/auth/messages/${msgId}`);
+  t('détail : texte du message échappé (aucune balise exécutée), adresse IP affichée', md.status === 200 && /une question &lt;b&gt;test&lt;\/b&gt;/.test(md.text) && !/<b>test<\/b>/.test(md.text) && /203\.0\.113\.9/.test(md.text));
+  const csrfM = (md.text.match(/name="csrf" value="([0-9a-f]+)"/) || [])[1];
+  await req('POST', '/auth/messages/supprimer', { csrf: csrfM, id: msgId });
+  t('suppression d\'un message : il disparaît de la liste', !/patient@example\.org/.test((await req('GET', '/auth/messages')).text) && (await req('GET', `/auth/messages/${msgId}`)).status === 404);
   // Comparaison automatique avec la SFMN : onglet dédié (à côté de « Test SFMN »), interrupteur (désactivée par défaut), bouton de lancement manuel
   const siteHome = await req('GET', '/auth');
   t('onglet « Comparaison SFMN » dans la navigation, la carte n\'est plus dans l\'onglet Site', /href="\/auth\/comparaison-sfmn"[^>]*>Comparaison SFMN/.test(siteHome.text) && !/Comparaison automatique avec la SFMN/.test(siteHome.text));
@@ -81,7 +90,7 @@ const php = (code) => execFileSync('php', ['-r', `define('RADIV_ENTRY',1); requi
   t('aperçus : bandeau adapté (publiée / brouillon), points de relecture, noindex ; chaque fiche traite sa maladie', fh.status === 200 && fc.status === 200 && /Aperçu administrateur : fiche publiée/.test(fh.text) && /Aperçu administrateur : fiche publiée/.test(fc.text) && !/BROUILLON/.test(fh.text + fc.text) && /BROUILLON/.test(fl2.text) && /Points à vérifier/.test(fc.text) && /noindex/.test(fh.text) && /hyperthyroïdie/.test(fh.text) && !/Si vous êtes traité pour un cancer/.test(fh.text) && /cancer de la thyroïde/.test(fc.text) && !/maladie de Basedow, nodule/.test(fc.text));
   t('fiches : renvoi vers le calculateur avec l\'isotope présélectionné (hyperthyroïdie : bénin ; cancer : néoplasie 0 %), pas de calcul dans la page', /href="\/\?isotope=iode131_benin"/.test(fh.text) && !/iode131_0_fixation/.test(fh.text) && /href="\/\?isotope=iode131_0_fixation"/.test(fc.text) && !/iode131_benin/.test(fc.text) && /href="\/\?isotope=psma_177lu"/.test(fl2.text) && !/fiche-calcul|id="fiche-calc"/.test(fh.text + fc.text + fl2.text) && /professionnels de santé/.test(fh.text));
   const pub = cookie; cookie = '';
-  t('sans session : aperçu, liste et comparaison SFMN en 404', (await req('GET', '/auth/fiches/iode-131-hyperthyroidie')).status === 404 && (await req('GET', '/auth/fiches')).status === 404 && (await req('GET', '/auth/comparaison-sfmn')).status === 404);
+  t('sans session : aperçu, liste et comparaison SFMN en 404', (await req('GET', '/auth/fiches/iode-131-hyperthyroidie')).status === 404 && (await req('GET', '/auth/fiches')).status === 404 && (await req('GET', '/auth/comparaison-sfmn')).status === 404 && (await req('GET', '/auth/messages')).status === 404);
   cookie = pub;
   const sec = await req('GET', '/auth/securite');
   t('onglet Connexion : état activé, formulaire de remplacement', sec.status === 200 && /activée/.test(sec.text) && /name="password2"/.test(sec.text));

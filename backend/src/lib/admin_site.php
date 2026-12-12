@@ -66,6 +66,8 @@ const ROUTES = [
     'POST /auth/moteur/retablir' => 'core_restore',
     'POST /auth/moteur/desepingler' => 'core_unpin',
     'POST /auth/maintenance' => 'maintenance',
+    'GET /auth/messages' => 'messages',
+    'POST /auth/messages/supprimer' => 'message_delete',
     'GET /auth/comparaison-sfmn' => 'sfmn_audit_page',
     'POST /auth/sfmn-audit' => 'sfmn_audit',
     'POST /auth/xplore' => 'xplore',
@@ -102,6 +104,10 @@ function handle(string $method, string $path): bool
     // Aperçu d'une fiche d'information : GET /auth/fiches/<slug>, réservé aux sessions ouvertes.
     if ($method === 'GET' && preg_match('#^/auth/fiches/([a-z0-9-]{1,60})$#', $path, $m)) {
         return Config\admin_site_enabled() && Session\transport_ok() && do_fiche_preview($m[1]);
+    }
+    // Détail d'un message de contact : GET /auth/messages/<identifiant>, réservé aux sessions ouvertes.
+    if ($method === 'GET' && preg_match('#^/auth/messages/(\d{8}-\d{6}-[0-9a-f]{8})$#', $path, $m)) {
+        return Config\admin_site_enabled() && Session\transport_ok() && do_message_detail($m[1]);
     }
     // Rapport d'une journée de la comparaison avec la SFMN : GET /auth/sfmn-audit/<aaaa-mm-jj>, réservé aux sessions ouvertes.
     if ($method === 'GET' && preg_match('#^/auth/sfmn-audit/(\d{4}-\d{2}-\d{2})$#', $path, $m)) {
@@ -671,7 +677,7 @@ function tabs_html(string $active): string
     $tabs .= $tab('fournisseurs', '/auth/fournisseurs', 'Fournisseurs');
     $tabs .= $tab('moteur', '/auth/moteur', 'Moteur');
     $tabs .= $tab('minisite', '/auth/minisite', 'Mini-site');
-    return $tabs . $tab('sfmn', '/auth/test-sfmn', 'Test SFMN') . $tab('comparaison', '/auth/comparaison-sfmn', 'Comparaison SFMN') . $tab('fiches', '/auth/fiches', 'Fiches') . $tab('connexion', '/auth/securite', 'Connexion');
+    return $tabs . $tab('sfmn', '/auth/test-sfmn', 'Test SFMN') . $tab('comparaison', '/auth/comparaison-sfmn', 'Comparaison SFMN') . $tab('messages', '/auth/messages', 'Messages') . $tab('fiches', '/auth/fiches', 'Fiches') . $tab('connexion', '/auth/securite', 'Connexion');
 }
 
 // Page complète de l'administration : en-tête, onglets, contenu. $active : 'site' ou 'mesures'.

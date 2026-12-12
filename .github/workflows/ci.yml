@@ -48,6 +48,8 @@ jobs:
         run: node tests/test-update-check.js
       - name: Comparaison automatique avec la SFMN (SFMN simulée)
         run: node tests/test-sfmn-audit.js
+      - name: Archive des messages de contact (6 mois)
+        run: node tests/test-contact-archive.js
       - name: Publication des fiches d'information
         run: node tests/test-fiches-publish.js
       - name: Cohérence de la mise en forme de runtime.env
