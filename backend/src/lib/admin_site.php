@@ -66,6 +66,7 @@ const ROUTES = [
     'POST /auth/moteur/retablir' => 'core_restore',
     'POST /auth/moteur/desepingler' => 'core_unpin',
     'POST /auth/maintenance' => 'maintenance',
+    'POST /auth/langues' => 'langues',
     'GET /auth/messages' => 'messages',
     'POST /auth/messages/supprimer' => 'message_delete',
     'GET /auth/comparaison-sfmn' => 'sfmn_audit_page',
@@ -272,6 +273,7 @@ function do_site(): bool
 
     $out .= config_card();
     $out .= maintenance_card($csrf);
+    $out .= langues_card($csrf);
     $out .= xplore_card($csrf);
 
     $disk = Disk\usage();

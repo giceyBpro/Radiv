@@ -28,7 +28,7 @@
     th { background:#eee; }
     #resultRows td:first-child { white-space: pre-line; }
     .actions { margin:8px auto 18px; width:210mm; display:flex; gap:12px; }
-    .actions a, .actions button { border:1px solid #111; background:#fff; padding:8px 12px; text-decoration:none; color:#111; cursor:pointer; }
+    .actions a, .actions button, .actions label { border:1px solid #111; background:#fff; padding:8px 12px; text-decoration:none; color:#111; cursor:pointer; }
     .muted { color:#111; font-size:12px; }
     .warning-block {
       margin-top: 3mm;
@@ -65,6 +65,7 @@
     <button type="button" id="downloadPdfBtn">Télécharger PDF</button>
     <button type="button" id="downloadImageBtn">Télécharger image</button>
     <button type="button" id="copyImageBtn">Copier image</button>
+    <label id="langSelectWrap" hidden>Langue du document <select id="printLang"></select></label>
   </div>
   <div class="actions" style="margin-top:-10px;">
     <div id="exportStatus" class="muted"></div>
@@ -101,6 +102,10 @@
       <div class="warning-block">
         Avertissement : seule l'exposition externe aux rayonnements est prise en compte ici. Le risque de contamination, externe ou interne, doit être maîtrisé selon les recommandations en vigueur.
       </div>
+      <div id="translationNotes" hidden>
+        <div class="warning-block">Calcul fondé sur l'harmonisation française des recommandations (SFMN) ; vérifiez la réglementation et les recommandations de votre pays.</div>
+        <div class="muted" id="disclaimerText"></div>
+      </div>
     </section>
     <div class="independence">Outil en ligne de la SFMN : <a data-sfmn-link href="https://www.acoramen.net/index.php?option=com_evictionperiod&amp;Itemid=5141&amp;lang=fr" style="color:inherit">acoramen.net</a></div>
     <div class="copyright" id="copyrightText">© -</div>
@@ -127,57 +132,111 @@
       return `<div><strong>${label}</strong></div><div>${safe(value)}</div>`;
     }
 
-    (function bootstrap() {
-      const now = new Date();
-      const showCopyright = (owner) => { document.getElementById('copyrightText').textContent = `© ${now.getFullYear()} ${owner}`; };
-      showCopyright(COPYRIGHT_OWNER);
-      // Propriétaire lu à chaud côté serveur (backend/config/runtime.env); config.js sert de repli.
-      fetch(`${(window.RADIOPROTECTION_API_URL || 'api').replace(/\/+$/, '')}/public-config`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => {
-          if (d && typeof d.copyright_owner === 'string' && d.copyright_owner) showCopyright(d.copyright_owner);
-          // Adresse de l'outil de la SFMN : celle de la configuration du site (SFMN_CALCULATOR_URL)
-          if (d && /^https?:\/\//.test(d.sfmn_tool_url || '')) document.querySelectorAll('[data-sfmn-link]').forEach((a) => { a.href = d.sfmn_tool_url; a.textContent = new URL(d.sfmn_tool_url).hostname; });
-        })
-        .catch(() => {});
-      const raw = localStorage.getItem('radioprotection_print_payload') || sessionStorage.getItem('radioprotection_print_payload');
-      if (!raw) {
-        document.getElementById('inputGrid').innerHTML = '<div>Aucune donnée disponible.</div>';
-        return;
+    // ----- Langue du document ---------------------------------------------------------------------------------------------------------
+    // Le texte de la page est en français ; une autre langue (menu « Langue du document », langues actives du serveur) le remplace par ses
+    // textes (GET /api/i18n) et fait recalculer les libellés du résultat par l'API avec « lang ». Le calcul lui-même ne change jamais.
+    const apiRaw = window.RADIOPROTECTION_API_URL || 'api';
+    const API = (/^(?:[a-z]+:)?\/\//i.test(apiRaw) || apiRaw.startsWith('/') ? apiRaw : `/${apiRaw}`).replace(/\/+$/, '');
+    let T = {};            // clé → texte dans la langue du document (vide en français)
+    let MAP = {};          // texte français normalisé → traduction
+    let LOCALE = 'fr-FR';
+    const tr = (key, fallback, vars) => {
+      let text = T[key] ?? fallback;
+      if (vars) for (const name of Object.keys(vars)) text = text.split(`{${name}}`).join(String(vars[name]));
+      return text;
+    };
+    const normText = (t) => t.replace(/\s+/g, ' ').trim();
+    const dictionaries = {};
+    async function loadDictionary(lang) {
+      if (!dictionaries[lang]) {
+        const r = await fetch(`${API}/i18n?lang=${encodeURIComponent(lang)}`);
+        if (!r.ok) throw new Error('i18n');
+        dictionaries[lang] = await r.json();
       }
+      return dictionaries[lang];
+    }
 
-      const payload = JSON.parse(raw);
+    // Remplace les textes fixes de la page (nœuds de texte, title) par leur traduction, ou rétablit le français (texte d'origine mémorisé).
+    function translateStatic() {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+        acceptNode: (n) => (n.parentElement && !['SCRIPT', 'STYLE', 'OPTION'].includes(n.parentElement.tagName) && normText(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT)
+      });
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach((n) => {
+        if (n.__fr === undefined) n.__fr = n.nodeValue;
+        const t = MAP[normText(n.__fr)];
+        n.nodeValue = t !== undefined ? n.__fr.replace(normText(n.__fr), t) : n.__fr;
+      });
+      if (document.__frTitle === undefined) document.__frTitle = document.title;
+      document.title = MAP[normText(document.__frTitle)] || document.__frTitle;
+    }
+
+    const fillRows = (rows) => rows.map((r) => `
+        <tr>
+          <td>${safe(r.label)}</td>
+          <td>${safe(r.value)}</td>
+        </tr>
+      `).join('');
+
+    let payload = null;
+    let printLanguages = [{ code: 'fr', name: 'Français', dir: 'ltr' }];
+
+    async function renderSheet(lang) {
+      const sourceLang = payload.lang || 'fr';
+      let result = payload.result || {};
+      let isotopeLabel = (payload.form || {}).isotope_label;
+      let usedLang = lang;
+      T = {}; MAP = {}; LOCALE = 'fr-FR';
+      if (lang !== 'fr') {
+        try { const d = await loadDictionary(lang); T = d.texts; MAP = d.map; LOCALE = d.locale || 'fr-FR'; } catch (_) { usedLang = 'fr'; setStatus(tr('print.er.translate', 'Traduction indisponible : le document est affiché dans sa langue d’origine.'), true); }
+      }
+      document.documentElement.lang = usedLang;
+      document.documentElement.dir = (printLanguages.find((l) => l.code === usedLang) || {}).dir || 'ltr';
+      translateStatic();
+      // Libellés du résultat dans la langue choisie : nouvelle réponse de l'API avec les mêmes saisies (jamais d'autre donnée que celles de la page).
+      if (usedLang !== sourceLang && payload.request) {
+        try {
+          const body = { ...payload.request, ...(usedLang !== 'fr' ? { lang: usedLang } : { lang: undefined }) };
+          const r = await fetch(`${API}/calculate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+          if (r.ok) result = await r.json();
+          const c = await fetch(`${API}/public-config${usedLang !== 'fr' ? `?lang=${usedLang}` : ''}`);
+          if (c.ok) { const labels = (await c.json()).isotope_labels || {}; const code = result.selected && result.selected.api_code; if (labels[code]) isotopeLabel = labels[code]; }
+        } catch (_) { /* libellés laissés dans la langue de la page d'origine */ }
+      }
       const date = new Date(payload.generated_at || Date.now());
-      document.getElementById('printDate').textContent = date.toLocaleDateString('fr-FR') + ' ' + date.toLocaleTimeString('fr-FR');
+      document.getElementById('printDate').textContent = date.toLocaleDateString(LOCALE) + ' ' + date.toLocaleTimeString(LOCALE);
 
       const form = payload.form || {};
-      const selectedApiCode = payload.result?.selected?.api_code || '';
+      const selectedApiCode = result.selected?.api_code || '';
       const cureIsotopeSet = new Set(['psma_177lu', 'lutetium177_net']);
       const shouldShowCureCount = cureIsotopeSet.has(selectedApiCode);
       const inputEntries = [
-        ['Type d\'exposition', form.isotope_label],
-        ['Débit de dose relevé à 1 m (µSv/h)', form.dose_rate],
-        ['Taille patient (cm)', form.patient_size_cm],
-        ['Activité bénin (MBq)', form.benign_activity_mbq],
-        ['Fixation bénin (%)', form.benign_fixation_pct],
-        ['Période effective forcée (j)', form.user_period_days],
-        ['Durée distance X (h)', form.user_hours_1],
-        ['Distance X (m)', form.user_distance_1],
-        ['Durée à 1 m (h)', form.user_hours_2],
-        ['Limite de dose (mSv)', form.user_limit],
-        ['Nombre de cures planifiées', shouldShowCureCount ? form.cure_count : null],
+        [tr('print.in.iso', 'Type d\'exposition'), isotopeLabel],
+        [tr('print.in.dose', 'Débit de dose relevé à 1 m (µSv/h)'), form.dose_rate],
+        [tr('print.in.size', 'Taille patient (cm)'), form.patient_size_cm],
+        [tr('print.in.act', 'Activité bénin (MBq)'), form.benign_activity_mbq],
+        [tr('print.in.fix', 'Fixation bénin (%)'), form.benign_fixation_pct],
+        [tr('print.in.per', 'Période effective forcée (j)'), form.user_period_days],
+        [tr('print.in.hx', 'Durée distance X (h)'), form.user_hours_1],
+        [tr('print.in.dx', 'Distance X (m)'), form.user_distance_1],
+        [tr('print.in.h1', 'Durée à 1 m (h)'), form.user_hours_2],
+        [tr('print.in.lim', 'Limite de dose (mSv)'), form.user_limit],
+        [tr('print.in.cures', 'Nombre de cures planifiées'), shouldShowCureCount ? form.cure_count : null],
       ].filter(([, value]) => value !== null && value !== undefined && String(value).trim() !== '');
 
       document.getElementById('inputGrid').innerHTML = inputEntries.length
         ? inputEntries.map(([label, value]) => row(label, value)).join('')
-        : '<div class="muted">Aucune donnée de saisie à afficher.</div>';
+        : `<div class="muted">${safe(tr('print.none_in', 'Aucune donnée de saisie à afficher.'))}</div>`;
 
-      const result = payload.result || {};
       const sourceRef = 'Carlier et al., Médecine Nucléaire 2026;50:131-136 — https://doi.org/10.1016/j.mednuc.2026.03.002';
-      document.getElementById('referenceText').innerHTML = `<strong>Référence / source :</strong> ${linkDoi(safe(sourceRef))}`;
+      document.getElementById('referenceText').innerHTML = `<strong>${safe(tr('print.ref', 'Référence / source :'))}</strong> ${linkDoi(safe(sourceRef))}`;
       const effDays = result.effective_days ?? '-';
       const effHours = result.effective_hours ?? '-';
-      document.getElementById('effectiveText').innerHTML = `<strong>Période effective utilisée :</strong> ${safe(effDays)} jours (${safe(effHours)} heures)`;
+      const num = (v) => (typeof v === 'number' ? new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 12 }).format(v) : v);
+      const perText = tr('print.per', 'Période effective utilisée : {j} jours ({h} heures)', { j: num(effDays), h: num(effHours) });
+      const colon = perText.indexOf(':');
+      document.getElementById('effectiveText').innerHTML = colon > 0 ? `<strong>${safe(perText.slice(0, colon + 1))}</strong>${safe(perText.slice(colon + 1))}` : safe(perText);
 
       const audienceMeta = {
         conjoint_plus_60: 'Proximité, y compris la nuit, avec son/sa conjoint(e) de plus de 60 ans',
@@ -196,12 +255,42 @@
             label: audienceMeta[audienceCode] || audienceCode,
             value
           }));
-      document.getElementById('resultRows').innerHTML = rows.map((r) => `
-        <tr>
-          <td>${safe(r.label)}</td>
-          <td>${safe(r.value)}</td>
-        </tr>
-      `).join('');
+      document.getElementById('resultRows').innerHTML = fillRows(rows);
+      // Mentions propres aux langues autres que le français : application de la méthode française, traduction non officielle.
+      document.getElementById('translationNotes').hidden = usedLang === 'fr';
+      document.getElementById('disclaimerText').textContent = usedLang === 'fr' ? '' : tr('print.disclaimer', '');
+    }
+
+    (function bootstrap() {
+      const now = new Date();
+      const showCopyright = (owner) => { document.getElementById('copyrightText').textContent = `© ${now.getFullYear()} ${owner}`; };
+      showCopyright(COPYRIGHT_OWNER);
+      const raw = localStorage.getItem('radioprotection_print_payload') || sessionStorage.getItem('radioprotection_print_payload');
+      payload = raw ? JSON.parse(raw) : null;
+      // Propriétaire lu à chaud côté serveur (backend/config/runtime.env); config.js sert de repli. Langues proposées par le serveur pour la page imprimable.
+      fetch(`${API}/public-config`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d && typeof d.copyright_owner === 'string' && d.copyright_owner) showCopyright(d.copyright_owner);
+          // Adresse de l'outil de la SFMN : celle de la configuration du site (SFMN_CALCULATOR_URL)
+          if (d && /^https?:\/\//.test(d.sfmn_tool_url || '')) document.querySelectorAll('[data-sfmn-link]').forEach((a) => { a.href = d.sfmn_tool_url; a.textContent = new URL(d.sfmn_tool_url).hostname; });
+          const list = d && d.languages && Array.isArray(d.languages.print) ? d.languages.print : [];
+          if (list.length > 1) printLanguages = list;
+        })
+        .catch(() => {})
+        .then(async () => {
+          if (!payload) {
+            document.getElementById('inputGrid').innerHTML = '<div>Aucune donnée disponible.</div>';
+            return;
+          }
+          const select = document.getElementById('printLang');
+          printLanguages.forEach((l) => { const o = document.createElement('option'); o.value = l.code; o.textContent = l.name; select.appendChild(o); });
+          const wanted = new URLSearchParams(window.location.search).get('lang') || payload.lang || 'fr';
+          select.value = printLanguages.some((l) => l.code === wanted) ? wanted : 'fr';
+          document.getElementById('langSelectWrap').hidden = printLanguages.length < 2;
+          select.addEventListener('change', () => renderSheet(select.value));
+          await renderSheet(select.value);
+        });
     })();
 
     document.getElementById('printNowBtn').addEventListener('click', () => window.print());
@@ -213,9 +302,9 @@
     }
 
     async function renderSheetCanvas() {
-      setStatus('Préparation de l’export…');
+      setStatus(tr('print.st.prep', 'Préparation de l’export…'));
       if (typeof window.html2canvas !== 'function') {
-        throw new Error('Bibliothèque html2canvas indisponible');
+        throw new Error(tr('print.er.h2c', 'Bibliothèque html2canvas indisponible'));
       }
       const sheet = document.querySelector('.sheet');
       return window.html2canvas(sheet, {
@@ -266,7 +355,7 @@
         const canvas = await renderSheetCanvas();
         const imageData = canvas.toDataURL('image/jpeg', 0.95);
         const { jsPDF } = window.jspdf || {};
-        if (!jsPDF) throw new Error('Bibliothèque jsPDF indisponible');
+        if (!jsPDF) throw new Error(tr('print.er.jspdf', 'Bibliothèque jsPDF indisponible'));
         const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
         const pageWidth = 210;
         const pageHeight = 297;
@@ -283,7 +372,7 @@
         const y = (pageHeight - pdfHeight) / 2;
         pdf.addImage(imageData, 'JPEG', x, y, pdfWidth, pdfHeight, undefined, 'FAST');
         pdf.save(`radioprotection-${new Date().toISOString().slice(0, 10)}.pdf`);
-        setStatus('PDF téléchargé.');
+        setStatus(tr('print.st.pdf', 'PDF téléchargé.'));
       } catch (error) {
         setStatus(`Erreur export PDF : ${error.message}`, true);
       }
@@ -296,7 +385,7 @@
         link.href = canvas.toDataURL('image/png');
         link.download = `radioprotection-${new Date().toISOString().slice(0, 10)}.png`;
         link.click();
-        setStatus('Image téléchargée.');
+        setStatus(tr('print.st.img', 'Image téléchargée.'));
       } catch (error) {
         setStatus(`Erreur export image : ${error.message}`, true);
       }
@@ -305,14 +394,14 @@
     async function handleCopyImage() {
       try {
         if (!window.ClipboardItem || !navigator.clipboard?.write) {
-          throw new Error('Copie image non supportée par ce navigateur');
+          throw new Error(tr('print.er.copy', 'Copie image non supportée par ce navigateur'));
         }
         const canvas = await renderSheetCanvas();
         const croppedCanvas = cropBottomWhitespace(canvas);
         const blob = await new Promise((resolve) => croppedCanvas.toBlob(resolve, 'image/png'));
-        if (!blob) throw new Error('Impossible de générer l’image');
+        if (!blob) throw new Error(tr('print.er.gen', 'Impossible de générer l’image'));
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        setStatus('Image copiée dans le presse-papiers.');
+        setStatus(tr('print.st.copied', 'Image copiée dans le presse-papiers.'));
       } catch (error) {
         setStatus(`Erreur copie image : ${error.message}`, true);
       }

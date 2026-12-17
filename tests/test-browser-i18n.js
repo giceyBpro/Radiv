@@ -1,0 +1,51 @@
+// Calculateur et page imprimable en plusieurs langues, dans un vrai navigateur : drapeaux, formulaire traduit, calcul et libellés traduits,
+// langue du document de la page imprimable (retraduction par l'API). Usage: node tests/test-browser-i18n.js
+const { spawn } = require('child_process'); const fs = require('fs'); const os = require('os'); const path = require('path');
+let chromium; for (const m of ['playwright', '/opt/node-tools/node_modules/playwright']) { try { ({ chromium } = require(m)); break; } catch (e) { /* suivant */ } }
+const ROOT = path.join(__dirname, '..'); const PORT = 8105; const BASE = `http://127.0.0.1:${PORT}`;
+let pass = 0; let fail = 0;
+const t = (n, c, d = '') => { if (c) { pass += 1; console.log(`OK    ${n}`); } else { fail += 1; console.log(`ÉCHEC ${n} ${d}`); } };
+(async () => {
+  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-br-')); fs.mkdirSync(path.join(data, 'var'));
+  fs.writeFileSync(path.join(data, 'var/languages.json'), JSON.stringify({ en: { site: true, print: true }, de: { site: true, print: true } }));
+  const router = path.join(data, 'router.php');
+  fs.writeFileSync(router, `<?php $p = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH); if ($p === '/print') { readfile('${ROOT}/public/print.html'); return true; } if (in_array($p, ['/', '/en/', '/de/', '/sitemap.xml'], true) || str_starts_with($p, '/api/')) { putenv('RADIV_BACKEND=${ROOT}/backend'); require '${ROOT}/public/api/index.php'; return true; } return false;`);
+  const php = spawn('php', ['-S', `127.0.0.1:${PORT}`, '-t', path.join(ROOT, 'public'), router], { env: { ...process.env, DATA_DIR: data, SITE_PUBLIC_URL: BASE }, stdio: 'ignore' });
+  await new Promise((r) => setTimeout(r, 1200));
+  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
+  const ctx = await browser.newContext(); const page = await ctx.newPage();
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${BASE}/en/`);
+  await page.waitForFunction(() => document.querySelectorAll('#isotope option').length > 3, null, { timeout: 8000 });
+  t('liste des traitements en anglais (libellé RadIV traduit)', (await page.$$eval('#isotope option', (o) => o.map((x) => x.textContent))).includes('Lutetium-177 · PSMA (RLT)'));
+  t('drapeaux FR / EN / DE en haut à droite, avec liens', await page.$$eval('.lang-switch a', (a) => a.map((x) => new URL(x.href).pathname).join()) === '/,/en/,/de/' && (await page.locator('.lang-switch').boundingBox()).x > 500);
+  t('avertissement d\'application affiché (langue autre que le français)', await page.locator('#countryNote').isVisible());
+  await page.selectOption('#isotope', 'psma_177lu'); await page.fill('#doseRate', '60'); await page.fill('#patientSize', '175');
+  await page.click('#calculateBtn');
+  await page.waitForSelector('#resultsBody tr', { timeout: 8000 });
+  const rows = await page.$$eval('#resultsBody tr', (tr) => tr.map((r) => r.innerText));
+  t('résultat : situations et conditions en anglais, décimales à l\'anglaise', rows.some((r) => /partner over 60/.test(r) && /0\.3 m \(night\)/.test(r) && /dose limit: 15 mSv/.test(r)), rows[0]);
+  t('en-tête et période effective en anglais', /restriction duration/i.test(await page.innerText('#durationHead')) && /Effective half-life used, in days: \d/.test(await page.innerText('#effectiveDaysText')));
+  // Page imprimable : ouverte depuis le calculateur anglais, document retraduit en allemand
+  const [print] = await Promise.all([ctx.waitForEvent('page'), page.click('#printBtn')]);
+  await print.waitForSelector('#printLang option', { state: 'attached', timeout: 8000 });
+  await print.waitForFunction(() => document.getElementById('resultRows').children.length > 3, null, { timeout: 8000 });
+  t('page imprimable : menu « Langue du document » (FR, EN, DE), langue de la page d\'origine présélectionnée', (await print.$$eval('#printLang option', (o) => o.map((x) => x.value).join())) === 'fr,en,de' && (await print.inputValue('#printLang')) === 'en');
+  t('page imprimable en anglais : textes fixes et lignes traduits', /Print/.test(await print.innerText('#printNowBtn')) && /Contact restriction durations/.test(await print.innerText('h1')) && /partner/.test(await print.innerText('#resultRows')));
+  await print.selectOption('#printLang', 'de');
+  await print.waitForFunction(() => /Drucken/.test(document.getElementById('printNowBtn').innerText) && /Partner/.test(document.getElementById('resultRows').innerText), null, { timeout: 8000 });
+  t('page imprimable en allemand : textes fixes, libellés recalculés par l\'API, mention de traduction', /Dauer der Kontaktbeschränkungen/.test(await print.innerText('h1')) && /Enger Kontakt/.test(await print.innerText('#resultRows')) && /maßgeblich/.test(await print.innerText('#translationNotes')) && (await print.getAttribute('html', 'lang').catch(() => null)) !== undefined);
+  await print.selectOption('#printLang', 'fr');
+  await print.waitForFunction(() => /Imprimer/.test(document.getElementById('printNowBtn').innerText) && /Proximité/.test(document.getElementById('resultRows').innerText), null, { timeout: 8000 });
+  t('retour au français : textes d\'origine rétablis, mention de traduction masquée', !(await print.locator('#translationNotes').isVisible()));
+  // Allemand : page /de/ et retour français par le drapeau
+  await page.goto(`${BASE}/de/?isotope=psma_177lu`);
+  await page.waitForFunction(() => document.querySelectorAll('#isotope option').length > 3);
+  t('/de/ : formulaire en allemand, présélection du traitement conservée', /Dauer der Kontaktbeschränkungen/.test(await page.innerText('h1')) && (await page.inputValue('#isotope')) === 'psma_177lu');
+  await page.click('.lang-switch a[hreflang="fr"]');
+  await page.waitForFunction(() => document.documentElement.lang === 'fr');
+  t('drapeau FR : retour à l\'accueil français en gardant ?isotope=', /isotope=psma_177lu/.test(page.url()) && /Durée de restriction des contacts/.test(await page.innerText('h1')));
+  t('aucune erreur JavaScript', errors.length === 0, errors.join('|'));
+  await browser.close(); php.kill(); fs.rmSync(data, { recursive: true, force: true });
+  console.log(`\n${pass} réussis, ${fail} échec(s)`); process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });

@@ -24,6 +24,8 @@ require __DIR__ . '/lib/geo.php';
 require __DIR__ . '/lib/disk.php';
 require __DIR__ . '/lib/measurements.php';
 require __DIR__ . '/lib/providers.php';
+require __DIR__ . '/lib/i18n_data.php';
+require __DIR__ . '/lib/i18n.php';
 require __DIR__ . '/lib/seo.php';
 require __DIR__ . '/lib/maintenance.php';
 require __DIR__ . '/lib/xplore_access.php';
@@ -49,6 +51,7 @@ require __DIR__ . '/lib/admin_measures.php';
 require __DIR__ . '/lib/admin_sfmn.php';
 require __DIR__ . '/lib/admin_core.php';
 require __DIR__ . '/lib/admin_maintenance.php';
+require __DIR__ . '/lib/admin_langues.php';
 require __DIR__ . '/lib/admin_xplore.php';
 require __DIR__ . '/lib/admin_radiv.php';
 require __DIR__ . '/lib/admin_minisite.php';
@@ -63,6 +66,7 @@ use Radiv\ContactArchive;
 use Radiv\Frontend;
 use Radiv\Geo;
 use Radiv\Http;
+use Radiv\I18n;
 use Radiv\IsotopeLabels;
 use Radiv\Json;
 use Radiv\Maintenance;
@@ -101,7 +105,7 @@ try {
         }
         if (Maintenance\mode() === 'full' && $method === 'POST' && $path === '/api/calculate') {
             header('Retry-After: 3600');
-            Http\send_json(503, Maintenance\api_stopped());
+            Http\send_json(503, I18n\localize_result(Maintenance\api_stopped(), I18n\requested($_GET['lang'] ?? null) ?? 'fr'));
             exit;
         }
     }
@@ -109,13 +113,28 @@ try {
     // Pages indexables (accueil, mentions légales) et plan du site : HTML du site complété des balises propres à l'adresse du site
     if (Seo\handle($method, $path)) exit;
 
+    // Paramètre « lang » (facultatif, fr par défaut ; une langue inconnue ou désactivée est ignorée) : libellés dans la langue demandée, codes inchangés.
     if ($method === 'GET' && $path === '/api/config') {
-        Http\send_json(200, Frontend\config(false));
+        $lang = I18n\requested($_GET['lang'] ?? null);
+        Http\send_json(200, I18n\localize_config(Frontend\config(false), $lang ?? 'fr') + ($lang !== null ? ['lang' => $lang] : []));
         exit;
     }
 
     if ($method === 'GET' && $path === '/api/public-config') {
-        Http\send_json(200, Frontend\public_config());
+        $lang = I18n\requested($_GET['lang'] ?? null);
+        Http\send_json(200, I18n\localize_public_config(Frontend\public_config(), $lang ?? 'fr') + ['languages' => I18n\public_list()]);
+        exit;
+    }
+
+    // Textes de la page imprimable (et du calculateur) dans une langue active.
+    if ($method === 'GET' && $path === '/api/i18n') {
+        $lang = I18n\requested($_GET['lang'] ?? null);
+        if ($lang === null || $lang === 'fr') {
+            Http\send_json(404, ['ok' => false, 'error' => 'Not found']);
+            exit;
+        }
+        header('Cache-Control: public, max-age=300');
+        Http\send_json(200, I18n\dictionary($lang));
         exit;
     }
 
@@ -123,7 +142,7 @@ try {
         $ip = Http\client_ip();
         $body = Http\read_body();
         if ($body === null) {
-            Http\send_json(413, ['ok' => false, 'error' => 'Requête trop volumineuse.']);
+            Http\send_json(413, ['ok' => false, 'error' => I18n\msg('api.too_big')]);
             exit;
         }
         // Appelant : pages du site, ou fournisseur identifié par sa clé d'API (obligatoire pour les appels extérieurs)
@@ -134,7 +153,7 @@ try {
         }
         $rateKey = $caller['kind'] === 'key' ? 'p:' . $caller['id'] : $ip;
         if (!Store\rate_limit_hit('calculate', $rateKey, $caller['limit'] ?? Config\int_env('CALCULATE_RATE_LIMIT', 60))) {
-            Http\send_json(429, ['ok' => false, 'error' => 'Trop de requêtes. Réessayez dans une minute.']);
+            Http\send_json(429, ['ok' => false, 'error' => I18n\msg('api.rate')]);
             exit;
         }
         $payload = [];
@@ -142,7 +161,7 @@ try {
             $decoded = json_decode($body, true);
             // null = JSON invalide, ou littéral "null" (pas de champs).
             if ($decoded === null) {
-                Http\send_json(400, ['error' => 'JSON invalide']);
+                Http\send_json(400, ['error' => I18n\msg('api.json')]);
                 exit;
             }
             $payload = is_array($decoded) ? $decoded : []; // scalaire JSON (5, "x"): aucun champ
@@ -150,11 +169,14 @@ try {
         // Origine de la requête (site ou logiciel appelant) : retirée du payload pour ne pas fausser le calcul
         $provider = Measurements\clean_provider($payload['provider'] ?? null);
         unset($payload['provider']);
+        // Langue des libellés de la réponse (facultatif, voir /api/config) : retirée du payload, le calcul ne dépend pas d'elle.
+        $lang = I18n\requested($payload['lang'] ?? ($_GET['lang'] ?? null));
+        unset($payload['lang']);
         // Un éventuel « calculation_mode » (ancien paramètre d'API) est ignoré sans erreur : le calcul est toujours celui du moteur.
         unset($payload['calculation_mode']);
         $result = Calculation\calculate($payload);
         $timestamp = Measurements\now_iso();
-        Http\send_json(200, $result);
+        Http\send_json(200, $lang !== null ? I18n\localize_result($result, $lang) + ['lang' => $lang] : $result);
 
         $level = Config\logging_level();
         if ($level !== 'none') {

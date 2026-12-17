@@ -53,6 +53,7 @@
     <h2>Règles</h2>
     <ul>
       <li><strong>provider</strong> (facultatif) : nom et version du logiciel qui appelle l'API (ex. <code>MonRIS 2.1</code>), 64 caractères maximum (lettres, chiffres, espace et <code>. _ : / @ + ( ) -</code>). Simple déclaration, non vérifiée : c'est la clé d'API qui identifie le fournisseur (les requêtes du site sont enregistrées au nom du site).</li>
+      <li><strong>lang</strong> (facultatif) : langue des libellés de la réponse (<code>fr</code> par défaut, <code>en</code> ou <code>de</code> quand elles sont activées ; valeur inconnue ignorée). Les codes, noms de paramètres et valeurs ne sont jamais traduits ; la réponse porte <code>lang</code> quand il est demandé.</li>
       <li><strong>Standard</strong> : <code>dose_rate</code> + <code>patient_size_cm</code>.</li>
       <li><strong>iode131_benin</strong> : <code>benign_activity_mbq</code> + <code>benign_fixation_pct</code> (%) ; <code>dose_rate</code> ignoré.</li>
       <li><strong>non_defini</strong> : <code>user_period_days</code> strictement positif obligatoire.</li>

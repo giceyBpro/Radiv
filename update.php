@@ -427,6 +427,9 @@ function htaccess_blocks($siteUrl, $backendUrlPath)
     // Page « Patient » (informations pour les patients et l'entourage) et ses fiches (/patient/<produit>) : servies par l'API PHP comme l'accueil.
     $info = '# /patient (pages d\'information par l\'API PHP) v1';
     $blocks[$info] = $info . "\nRewriteEngine On\nRewriteRule ^patient(\\.html|/.*)?$ api/index.php [L]\n";
+    // Calculateur dans les autres langues (/en/, /de/) : servi par l'API PHP comme l'accueil (404 tant que la langue n'est pas activée dans /auth).
+    $langs = '# /langues (calculateur traduit par l\'API PHP) v1';
+    $blocks[$langs] = $langs . "\nRewriteEngine On\nRewriteRule ^(en|de)/?$ api/index.php [L]\n";
     // Compression et cache navigateur (vitesse de chargement) ; sans effet si les modules Apache correspondants manquent.
     $perf = '# Compression et cache v1';
     $blocks[$perf] = $perf . "\n<IfModule mod_deflate.c>\nAddOutputFilterByType DEFLATE text/html text/css text/plain text/xml application/javascript application/json application/xml image/svg+xml\n</IfModule>\n"
