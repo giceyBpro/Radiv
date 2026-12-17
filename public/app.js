@@ -1,4 +1,17 @@
-    const API_BASE = (window.RADIOPROTECTION_API_URL || 'api').replace(/\/+$/, '');
+    // Langue de la page (<html lang>, fr par défaut) et ses textes : window.RADIV_I18N est injecté par le serveur pour les langues autres que le français
+    // (voir backend/src/lib/i18n.php) ; les textes français restent écrits ici et servent de repli.
+    const LANG = (document.documentElement.lang || 'fr').slice(0, 2);
+    const I18N = window.RADIV_I18N || {};
+    const tr = (key, fallback, vars) => {
+      let text = I18N[key] ?? fallback;
+      if (vars) for (const name of Object.keys(vars)) text = text.split(`{${name}}`).join(String(vars[name]));
+      return text;
+    };
+    const LOCALE = { fr: 'fr-FR', en: 'en-GB', de: 'de-DE' }[LANG] || 'fr-FR';
+    const langQuery = LANG === 'fr' ? '' : `?lang=${LANG}`;
+    // Adresse de l'API : relative à la racine du site même depuis /en/ ou /de/.
+    const apiUrl = window.RADIOPROTECTION_API_URL || 'api';
+    const API_BASE = (/^(?:[a-z]+:)?\/\//i.test(apiUrl) || apiUrl.startsWith('/') ? apiUrl : `/${apiUrl}`).replace(/\/+$/, '');
     const SITE_URL = window.RADIOPROTECTION_SITE_URL || window.location.origin;
     let LAST_UPDATED = '';
     let SITE_NAME = window.RADIOPROTECTION_SITE_NAME || (() => {
@@ -77,7 +90,7 @@
 
     function formatNumber(value, decimals = 2) {
       if (value === null || value === undefined || Number.isNaN(value)) return '-';
-      return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: decimals }).format(value);
+      return new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 0, maximumFractionDigits: decimals }).format(value);
     }
 
     let CORE_VERSION = ''; // version du moteur de calcul actif (public-config.core_version)
@@ -91,7 +104,7 @@
         const parsed = new Date(`${lastDeployedAt}T00:00:00`);
         $('lastUpdatedLabel').textContent = Number.isNaN(parsed.getTime())
           ? lastDeployedAt
-          : parsed.toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' });
+          : parsed.toLocaleDateString(LOCALE, { year: 'numeric', month: 'long', day: 'numeric' });
         lastUpdatedRow.style.display = '';
       } else {
         lastUpdatedRow.style.display = 'none';
@@ -165,10 +178,10 @@
     }
 
     async function fetchConfig() {
-      const url = `${API_BASE}/config`;
+      const url = `${API_BASE}/config${langQuery}`;
       const response = await fetchWithTimeout(url, {}, 12000);
       if (!response.ok) {
-        throw new Error(`API indisponible (${response.status}) sur ${url}. Vérifiez que /api est joignable.`);
+        throw new Error(tr('err.api_down', 'API indisponible ({status}) sur {url}. Vérifiez que /api est joignable.', { status: response.status, url }));
       }
       return response.json();
     }
@@ -181,7 +194,7 @@
         body: JSON.stringify(payload)
       }, 15000);
       if (!response.ok) {
-        throw new Error(`Erreur API (${response.status}) sur ${url}`);
+        throw new Error(tr('err.api_status', 'Erreur API ({status}) sur {url}', { status: response.status, url }));
       }
       return response.json();
     }
@@ -191,7 +204,7 @@
     let publicConfigPromise = null;
     function fetchPublicConfig() {
       if (!publicConfigPromise) {
-        publicConfigPromise = fetchWithTimeout(`${API_BASE}/public-config`, {}, 8000)
+        publicConfigPromise = fetchWithTimeout(`${API_BASE}/public-config${langQuery}`, {}, 8000)
           .then((response) => (response.ok ? response.json() : null))
           .catch(() => null);
       }
@@ -261,10 +274,10 @@
     function toggleBenignRows(isBenign) {
       $('benignInlineBlock').hidden = !isBenign;
       $('doseRate').readOnly = isBenign;
-      $('doseRate').placeholder = isBenign ? 'calculé automatiquement' : '';
+      $('doseRate').placeholder = isBenign ? tr('auto.ph', 'calculé automatiquement') : '';
       $('doseRateHelp').textContent = isBenign
-        ? 'Débit calculé automatiquement : 2,2 × activité (MBq) × fixation (%) / 100 / 37.'
-        : 'Saisie manuelle pour tous les radiopharmaceutiques sauf Iode-131-Bénin.';
+        ? tr('auto.rate', 'Débit calculé automatiquement : 2,2 × activité (MBq) × fixation (%) / 100 / 37.')
+        : tr('field.dose_rate.help', 'Saisie manuelle pour tous les radiopharmaceutiques sauf Iode-131-Bénin.');
       if (isBenign) {
         updateBenignDoseRateField();
       }
@@ -346,7 +359,7 @@
         if (!wrap) return;
         const need = inputs[field.code] || 'ignored';
         wrap.hidden = need === 'ignored';
-        wrap.firstChild.textContent = fieldTitle(field) + (need === 'optional' ? ' — facultatif' : '');
+        wrap.firstChild.textContent = fieldTitle(field) + (need === 'optional' ? tr('field.optional_suffix', ' — facultatif') : '');
       });
     }
 
@@ -410,11 +423,11 @@
       const code = selected?.api_code || $('isotope').value;
       const missingLabels = [];
       const labels = {
-        doseRate: 'Débit de dose à 1 m',
-        patientSize: 'Taille du patient',
-        benignActivityMbq: 'Activité administrée (MBq)',
-        benignFixation: 'Taux de fixation (%)',
-        userPeriodDays: 'Période effective (j)'
+        doseRate: tr('err.f.dose', 'Débit de dose à 1 m'),
+        patientSize: tr('err.f.size', 'Taille du patient'),
+        benignActivityMbq: tr('err.f.act', 'Activité administrée (MBq)'),
+        benignFixation: tr('err.f.fix', 'Taux de fixation (%)'),
+        userPeriodDays: tr('err.f.per', 'Période effective (j)')
       };
       extraFields().forEach((field) => { labels[`extra_${field.code}`] = fieldTitle(field); });
       getRequiredFieldIds(code).forEach((id) => {
@@ -423,7 +436,7 @@
 
       if (!missingLabels.length) return [];
       const isotopeLabel = isotopeLabels[code] || selected?.label || code;
-      return [`Pour « ${isotopeLabel} », merci de renseigner : ${missingLabels.join(', ')}.`];
+      return [tr('err.missing', 'Pour « {isotope} », merci de renseigner : {liste}.', { isotope: isotopeLabel, liste: missingLabels.join(', ') })];
     }
 
     function buildPayload() {
@@ -435,6 +448,7 @@
       }
       return {
         provider: window.RADIOPROTECTION_SITE_NAME || window.location.hostname, // origine de la requête : le site lui-même
+        ...(LANG !== 'fr' ? { lang: LANG } : {}), // libellés de la réponse dans la langue de la page
         ...(selectedCalculationMode ? { calculation_mode: selectedCalculationMode } : {}),
         isotope_code: isotopeCode,
         dose_rate: inputsFor(isotopeCode).dose_rate === 'ignored' ? null : getNumberOrNull('doseRate'),
@@ -458,16 +472,25 @@
 
     function clearDisplayedResults() {
       lastResult = null;
-      $('effectiveDaysText').textContent = 'Période effective utilisée, en jours : -';
-      $('effectiveHoursText').textContent = 'Période effective utilisée, en heures : -';
+      $('effectiveDaysText').textContent = tr('res.none', 'Période effective utilisée, en jours : -');
+      $('effectiveHoursText').textContent = tr('res.none_h', 'Période effective utilisée, en heures : -');
       $('resultsBody').innerHTML = '';
       updateResultsVisibility();
       document.dispatchEvent(new CustomEvent('radiv:clear'));
       $('errorBox').style.display = 'none';
       $('errorBox').textContent = '';
-      $('durationHead').innerHTML = 'Durée restriction<br>(jours)';
+      $('durationHead').innerHTML = durationHeadHtml(false);
       const printBtn = $('printBtn');
       if (printBtn.hasAttribute('data-show-after-calc')) printBtn.hidden = true;
+    }
+
+    // En-tête de la colonne des durées : « Durée restriction (jours) », avec « après chaque cure » quand il y a plusieurs cures.
+    function durationHeadHtml(perCure) {
+      const text = perCure
+        ? tr('tbl.duration_cure', 'Durée restriction après chaque cure (jours)')
+        : tr('tbl.duration', 'Durée restriction (jours)');
+      const i = text.lastIndexOf(' (');
+      return i > 0 ? `${escapeHtml(text.slice(0, i))}<br>${escapeHtml(text.slice(i + 1))}` : escapeHtml(text);
     }
 
     function setLoadingState(isLoading) {
@@ -488,7 +511,7 @@
       const h2 = getNumberOrNull('userHours2');
       const limit = getNumberOrNull('userLimit');
       if (h1 !== null && d1 !== null && h2 !== null && limit !== null) {
-        return `Exposition : ${h1} h à ${d1} m + ${h2} h à 1 m · limite de dose : ${limit} mSv`;
+        return tr('scn.cond.user', 'Exposition : {h1} h à {d1} m + {h2} h à 1 m · limite de dose : {limit} mSv', { h1, d1, h2, limit });
       }
       return audienceMeta.scenario_utilisateur.condition;
     }
@@ -511,9 +534,13 @@
       applyRequiredHighlight(selectedCode);
       setReferenceText($('referenceText'), selected?.reference || '-');
       $('remarkText').textContent = selected?.remark || '-';
-      $('effectivePeriodLabel').textContent = periodRequired(selectedCode)
-        ? 'Période effective à saisir, en jours (requise pour ce choix)'
-        : 'Période effective à forcer, en jours (facultatif : laisser vide pour la valeur du radiopharmaceutique)';
+      $('effectivePeriodLabel').textContent = periodLabelText(periodRequired(selectedCode));
+    }
+
+    function periodLabelText(required) {
+      return required
+        ? tr('field.period.required', 'Période effective à saisir, en jours (requise pour ce choix)')
+        : tr('field.period.optional', 'Période effective à forcer, en jours (facultatif : laisser vide pour la valeur du radiopharmaceutique)');
     }
 
     function renderFromResult(result) {
@@ -542,20 +569,16 @@
       renderSourceForMode(result);
       selectedCureCount = Number(result.cure_count || selectedCureCount || 1);
       renderCureSelector(selected.api_code);
-      $('durationHead').innerHTML = selectedCureCount > 1
-        ? 'Durée restriction après chaque cure<br>(jours)'
-        : 'Durée restriction<br>(jours)';
+      $('durationHead').innerHTML = durationHeadHtml(selectedCureCount > 1);
 
-      $('effectivePeriodLabel').textContent = periodRequired(selected.api_code)
-        ? 'Période effective à saisir, en jours (requise pour ce choix)'
-        : 'Période effective à forcer, en jours (facultatif : laisser vide pour la valeur du radiopharmaceutique)';
+      $('effectivePeriodLabel').textContent = periodLabelText(periodRequired(selected.api_code));
 
       if (result.effective_days !== null && Number.isFinite(result.effective_days)) {
-        $('effectiveDaysText').textContent = `Période effective utilisée, en jours : ${formatNumber(result.effective_days, 2)}`;
-        $('effectiveHoursText').textContent = `Période effective utilisée, en heures : ${formatNumber(result.effective_hours, 2)}`;
+        $('effectiveDaysText').textContent = tr('res.days', 'Période effective utilisée, en jours : {x}', { x: formatNumber(result.effective_days, 2) });
+        $('effectiveHoursText').textContent = tr('res.hours', 'Période effective utilisée, en heures : {x}', { x: formatNumber(result.effective_hours, 2) });
       } else {
-        $('effectiveDaysText').textContent = 'Période effective utilisée, en jours : -';
-        $('effectiveHoursText').textContent = 'Période effective utilisée, en heures : -';
+        $('effectiveDaysText').textContent = tr('res.none', 'Période effective utilisée, en jours : -');
+        $('effectiveHoursText').textContent = tr('res.none_h', 'Période effective utilisée, en heures : -');
       }
 
       const errorBox = $('errorBox');
@@ -588,7 +611,7 @@
             : error
         ));
         errorBox.style.display = 'block';
-        errorBox.innerHTML = `<strong>Calcul impossible :</strong><br>${displayedErrors.map((e) => `- ${escapeHtml(e)}`).join('<br>')}`;
+        errorBox.innerHTML = `<strong>${escapeHtml(tr('err.title', 'Calcul impossible :'))}</strong><br>${displayedErrors.map((e) => `- ${escapeHtml(e)}`).join('<br>')}`;
         if (sfmnVerboseEsc) {
           errorBox.innerHTML += `<br><br><strong>Information :</strong><br><pre style="white-space:pre-wrap;margin:6px 0 0 0;">${sfmnVerboseEsc}</pre>`;
         }
@@ -689,7 +712,7 @@
       } catch (error) {
         if (requestId !== latestRequestId) return;
         $('errorBox').style.display = 'block';
-        $('errorBox').innerHTML = `<strong>Erreur réseau/API :</strong><br>- ${escapeHtml(error.message)}`;
+        $('errorBox').innerHTML = `<strong>${escapeHtml(tr('err.network', 'Erreur réseau/API :'))}</strong><br>- ${escapeHtml(error.message)}`;
       } finally {
         if (requestId === latestRequestId) {
           setLoadingState(false);
@@ -773,15 +796,15 @@
       const card = document.createElement('div');
       card.style.cssText = 'max-width:560px;padding:28px;background:#fff;border:1px solid #d5dde6;border-radius:12px';
       const title = document.createElement('h1');
-      title.textContent = 'Site en maintenance';
+      title.textContent = tr('maint.h1', 'Site en maintenance');
       const text = document.createElement('p');
-      text.textContent = 'Le site est momentanément en maintenance. Merci de votre compréhension.';
+      text.textContent = tr('maint.js1', 'Le site est momentanément en maintenance. Merci de votre compréhension.');
       card.append(title, text);
       if (href) {
         const p = document.createElement('p');
-        p.append('En attendant, vous pouvez calculer les durées de restriction avec l\u2019outil en ligne de la SFMN : ');
+        p.append(tr('maint.js2', 'En attendant, vous pouvez calculer les durées de restriction avec l\u2019outil en ligne de la SFMN : '));
         const a = document.createElement('a');
-        a.href = href; a.textContent = 'accéder à l\u2019outil de la SFMN'; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        a.href = href; a.textContent = tr('maint.link_sfmn', 'accéder à l\u2019outil de la SFMN'); a.target = '_blank'; a.rel = 'noopener noreferrer';
         p.append(a, '.');
         card.append(p);
       }
@@ -790,6 +813,10 @@
     }
 
     async function bootstrap() {
+      // Avertissement d'application (texte traduit par le serveur) : seulement pour les langues autres que le français.
+      if (LANG !== 'fr' && $('countryNote')) $('countryNote').hidden = false;
+      // Le sélecteur de langue garde les réglages de l'adresse (ex. ?isotope=...).
+      document.querySelectorAll('[data-lang-link]').forEach((link) => { link.search = window.location.search; });
       setFooterMeta();
       applyBranding();
       try {
@@ -824,7 +851,7 @@
         bindEvents();
       } catch (error) {
         $('errorBox').style.display = 'block';
-        $('errorBox').innerHTML = '<strong>Service temporairement indisponible.</strong><br>- Veuillez réessayer dans quelques minutes.';
+        $('errorBox').innerHTML = `<strong>${escapeHtml(tr('err.unavail', 'Service temporairement indisponible. - Veuillez réessayer dans quelques minutes.').split(' - ')[0])}</strong><br>- ${escapeHtml(tr('err.unavail', 'Service temporairement indisponible. - Veuillez réessayer dans quelques minutes.').split(' - ').slice(1).join(' - '))}`;
       }
     }
 
@@ -832,6 +859,8 @@
       if (!lastResult) return;
       const payload = {
         generated_at: new Date().toISOString(),
+        lang: LANG,
+        request: buildPayload(), // pour retraduire le résultat dans une autre langue sur la page imprimable
         form: {
           isotope_label: $('isotope').selectedOptions[0]?.textContent || '',
           dose_rate: $('doseRate').value,
@@ -880,5 +909,5 @@
 
     bootstrap().catch((error) => {
       $('errorBox').style.display = 'block';
-      $('errorBox').innerHTML = `<strong>Initialisation impossible :</strong><br>- ${escapeHtml(error.message)}`;
+      $('errorBox').innerHTML = `<strong>${escapeHtml(tr('err.init', 'Initialisation impossible :'))}</strong><br>- ${escapeHtml(error.message)}`;
     });

@@ -83,6 +83,11 @@ const php = (code) => execFileSync('php', ['-r', `define('RADIV_ENTRY',1); requi
   const csrfS2 = (home3.text.match(/name="csrf" value="([0-9a-f]+)"/) || [])[1];
   await req('POST', '/auth/sfmn-audit', { csrf: csrfS2, action: 'disable' });
   t('désactivation : de nouveau « désactivée »', /badge warn">désactivée/.test((await req('GET', '/auth/comparaison-sfmn')).text));
+  const langTab = await req('GET', '/auth'); const csrfL = (langTab.text.match(/name="csrf" value="([0-9a-f]+)"/) || [])[1];
+  t('onglet Site : carte « Langues » (anglais et allemand désactivés par défaut)', /<h2>Langues<\/h2>/.test(langTab.text) && /name="site_en"(?![^>]*checked)/.test(langTab.text) && /name="print_de"(?![^>]*checked)/.test(langTab.text));
+  await req('POST', '/auth/langues', { csrf: csrfL, site_en: '1', print_en: '1', print_de: '1' });
+  const langFile = [path.join(data, 'var/var/languages.json'), path.join(data, 'var/languages.json')].find((f) => fs.existsSync(f));
+  t('activation d\'une langue depuis l\'administration : enregistrée, relue par la carte', !!langFile && JSON.parse(fs.readFileSync(langFile, 'utf8')).en.site === true && JSON.parse(fs.readFileSync(langFile, 'utf8')).de.site === false && /name="site_en" value="1" checked/.test((await req('GET', '/auth')).text) && /name="print_de" value="1" checked/.test((await req('GET', '/auth')).text));
   t('rapport d\'un jour inexistant : 404 ; sans session : page en 404', (await req('GET', '/auth/sfmn-audit/2026-01-01')).status === 404);
   const fl = await req('GET', '/auth/fiches');
   const fh = await req('GET', '/auth/fiches/iode-131-hyperthyroidie'); const fc = await req('GET', '/auth/fiches/iode-131-cancer-thyroide'); const fl2 = await req('GET', '/auth/fiches/lutetium-177-psma');

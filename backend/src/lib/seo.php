@@ -22,6 +22,7 @@ const PAGES = [
 // Adresse demandée => adresse publique de la page (ou null si ce n'est pas une page gérée ici).
 function page_for_path(string $path): ?string
 {
+    if (preg_match('#^/([a-z]{2})/?$#', $path, $l) === 1 && isset(\Radiv\I18n\ALL[$l[1]]) && $l[1] !== 'fr') return '/';
     return match (rtrim($path, '/') === '' ? '/' : rtrim($path, '/')) {
         '/', '/index.html' => '/',
         '/patient', '/patient.html' => '/patient',
@@ -36,7 +37,7 @@ function esc(string $text): string
 }
 
 // Page complète : fichier HTML + balises dépendant de l'adresse du site. null si le fichier est introuvable.
-function render(string $publicPath): ?string
+function render(string $publicPath, string $lang = 'fr'): ?string
 {
     $file = rtrim(Config\web_root(), '/') . '/' . (PAGES[$publicPath][0] ?? '');
     $html = is_file($file) ? @file_get_contents($file) : false;
@@ -46,10 +47,12 @@ function render(string $publicPath): ?string
     $html = (string) preg_replace('#<!--MAINTENANCE-GATE-->.*?<!--/MAINTENANCE-GATE-->#s', '', $html);
     // Page d'index des informations : liste des fiches publiées (rien tant qu'aucune n'est publiée).
     $html = str_replace('<!--FICHES-->', \Radiv\Fiches\index_html(), $html);
+    // Accueil : langue demandée (textes traduits, sélecteur de drapeaux) ; les autres pages restent en français.
+    if ($publicPath === '/') $html = \Radiv\I18n\render_home($html, $lang);
     $site = Config\site_public_url();
     if ($site === '' || preg_match('#^https?://[^/\s]+$#', $site) !== 1) return $html;
     $name = Config\site_name();
-    $url = $site . ($publicPath === '/' ? '/' : $publicPath);
+    $url = $site . ($publicPath === '/' ? \Radiv\I18n\home_path($lang) : $publicPath);
     $image = $site . '/og-image.png';
 
     $head = '<link rel="canonical" href="' . esc($url) . '" />' . "\n"
@@ -59,7 +62,8 @@ function render(string $publicPath): ?string
         . '  <meta property="og:image:width" content="1200" />' . "\n"
         . '  <meta property="og:image:height" content="630" />' . "\n"
         . '  <meta name="twitter:image" content="' . esc($image) . '" />' . "\n"
-        . '  <script type="application/ld+json">' . json_ld($publicPath, $site, $url, $name) . '</script>';
+        . ($publicPath === '/' ? alternates($site) : '')
+        . '  <script type="application/ld+json">' . json_ld($publicPath, $site, $url, $name, $lang) . '</script>';
     $html = str_replace('<!--SEO-HEAD-->', $head, $html, $n);
     // Lien vers l'outil en ligne de la SFMN : adresse de SFMN_CALCULATOR_URL (celle du fichier HTML sert de repli)
     $tool = Config\sfmn_tool_url();
@@ -107,21 +111,31 @@ function render_fiche(array $fiche): string
     return str_replace('</head>', $head . '</head>', $html);
 }
 
-function json_ld(string $publicPath, string $site, string $url, string $name): string
+// Liens « hreflang » entre les versions de l'accueil (langues actives du calculateur) ; rien tant que seul le français est actif.
+function alternates(string $site): string
+{
+    $langs = \Radiv\I18n\enabled('site');
+    if (count($langs) < 2) return '';
+    $out = '';
+    foreach ($langs as $code) $out .= '  <link rel="alternate" hreflang="' . $code . '" href="' . esc($site . \Radiv\I18n\home_path($code)) . '" />' . "\n";
+    return $out . '  <link rel="alternate" hreflang="x-default" href="' . esc($site . '/') . '" />' . "\n";
+}
+
+function json_ld(string $publicPath, string $site, string $url, string $name, string $lang = 'fr'): string
 {
     $owner = Config\copyright_owner();
     $modified = Updater\installed_date();
     $publisher = ['@type' => 'Organization', '@id' => $site . '/#publisher', 'name' => $owner, 'url' => $site . '/'];
     $graph = [
-        ['@type' => 'WebSite', '@id' => $site . '/#website', 'url' => $site . '/', 'name' => $name, 'inLanguage' => 'fr', 'publisher' => ['@id' => $site . '/#publisher']],
+        ['@type' => 'WebSite', '@id' => $site . '/#website', 'url' => $site . '/', 'name' => $name, 'inLanguage' => $lang, 'publisher' => ['@id' => $site . '/#publisher']],
         $publisher,
     ];
     if ($publicPath === '/') {
         $graph[] = array_filter([
             '@type' => 'WebApplication', '@id' => $site . '/#calculateur', 'url' => $url,
-            'name' => 'Calculateur des durées de restriction de contact après radiothérapie interne vectorisée (RIV)',
-            'description' => 'Calcul des durées de restriction de contact (conjoint, enfants, collègues, transports) après un traitement par radiothérapie interne vectorisée : iode-131, PSMA-177Lu, radium-223, lutétium-177, microsphères.',
-            'applicationCategory' => 'HealthApplication', 'operatingSystem' => 'Tous (navigateur web)', 'inLanguage' => 'fr',
+            'name' => $lang === 'fr' ? 'Calculateur des durées de restriction de contact après radiothérapie interne vectorisée (RIV)' : \Radiv\I18n\text('h1', $lang),
+            'description' => $lang === 'fr' ? 'Calcul des durées de restriction de contact (conjoint, enfants, collègues, transports) après un traitement par radiothérapie interne vectorisée : iode-131, PSMA-177Lu, radium-223, lutétium-177, microsphères.' : \Radiv\I18n\text('seo.description', $lang),
+            'applicationCategory' => 'HealthApplication', 'operatingSystem' => 'Tous (navigateur web)', 'inLanguage' => $lang,
             'isAccessibleForFree' => true, 'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'EUR'],
             'isPartOf' => ['@id' => $site . '/#website'], 'publisher' => ['@id' => $site . '/#publisher'],
             'dateModified' => $modified !== '' ? $modified : null,
@@ -140,13 +154,21 @@ function sitemap(): ?string
 {
     $site = Config\site_public_url();
     if ($site === '' || preg_match('#^https?://[^/\s]+$#', $site) !== 1) return null;
-    $out = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+    $out = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' . "\n";
+    $langs = \Radiv\I18n\enabled('site');
     foreach (PAGES as $path => [$file, $priority, $freq]) {
         $full = rtrim(Config\web_root(), '/') . '/' . $file;
         if (!is_file($full)) continue;
-        $out .= '  <url>' . "\n" . '    <loc>' . esc($site . ($path === '/' ? '/' : $path)) . '</loc>' . "\n"
-            . '    <lastmod>' . gmdate('Y-m-d', (int) filemtime($full)) . '</lastmod>' . "\n"
-            . '    <changefreq>' . $freq . '</changefreq>' . "\n" . '    <priority>' . $priority . '</priority>' . "\n" . '  </url>' . "\n";
+        // L'accueil existe dans chaque langue active du calculateur, avec les liens « hreflang » vers les autres versions.
+        foreach ($path === '/' ? $langs : ['fr'] as $code) {
+            $alt = '';
+            if ($path === '/' && count($langs) > 1) {
+                foreach ($langs as $other) $alt .= '    <xhtml:link rel="alternate" hreflang="' . $other . '" href="' . esc($site . \Radiv\I18n\home_path($other)) . '"/>' . "\n";
+            }
+            $out .= '  <url>' . "\n" . '    <loc>' . esc($site . ($path === '/' ? \Radiv\I18n\home_path($code) : $path)) . '</loc>' . "\n" . $alt
+                . '    <lastmod>' . gmdate('Y-m-d', (int) filemtime($full)) . '</lastmod>' . "\n"
+                . '    <changefreq>' . $freq . '</changefreq>' . "\n" . '    <priority>' . $priority . '</priority>' . "\n" . '  </url>' . "\n";
+        }
     }
     foreach (\Radiv\Fiches\published_list() as $fiche) {
         $out .= '  <url>' . "\n" . '    <loc>' . esc($site . '/patient/' . $fiche['slug']) . '</loc>' . "\n"
@@ -189,6 +211,10 @@ function handle(string $method, string $path): bool
             header('Location: /patient' . ($old[1] ?? ''));
             header('Cache-Control: public, max-age=3600');
             return true;
+        }
+        // Accueil dans une autre langue (/en/, /de/) : seulement si la langue est active pour le calculateur, sinon 404 comme une adresse inconnue.
+        if (preg_match('#^/([a-z]{2})/?$#', $path, $l) === 1 && $l[1] !== 'fr' && isset(\Radiv\I18n\ALL[$l[1]])) {
+            return \Radiv\I18n\site_enabled($l[1]) && send('text/html; charset=utf-8', render('/', $l[1]), $method === 'HEAD');
         }
         $fiche = fiche_for_path($path);
         if ($fiche !== null) return send('text/html; charset=utf-8', render_fiche($fiche), $method === 'HEAD');
