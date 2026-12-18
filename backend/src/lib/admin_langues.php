@@ -19,11 +19,12 @@ function langues_card(string $csrf): string
     $out = '<section class="card"><h2>Langues</h2>'
         . '<p class="small">Le français est toujours actif. Une langue désactivée disparaît du sélecteur de drapeaux, son adresse (<code>/en/</code>…) répond 404, elle quitte le plan du site et le paramètre <code>lang</code> de l\'API est ignoré. '
         . '« Calculateur » : pages traduites du calculateur ; « Page imprimable » : langue proposée dans le menu de la page imprimable (accessible quelle que soit la langue de l\'interface). '
-        . 'Activez une langue seulement après relecture de ses traductions.</p>'
+        . 'Espagnol, italien, portugais, roumain, turc et arabe : page imprimable seulement (pas de pages ni de drapeaux). Activez une langue seulement après relecture de ses traductions par un locuteur natif.</p>'
         . '<form method="post" action="/auth/langues"><input type="hidden" name="csrf" value="' . $csrf . '"><table class="small"><tr><th></th><th>Calculateur</th><th>Page imprimable</th></tr>';
     foreach (I18n\settings() as $code => $scopes) {
         $out .= '<tr><td>' . h(I18n\ALL[$code][0]) . ' (<code>' . h($code) . '</code>)</td>';
         foreach (I18n\SCOPES as $scope) {
+            if ($scope === 'site' && in_array($code, I18n\PRINT_ONLY, true)) { $out .= '<td style="text-align:center">—</td>'; continue; } // page imprimable seulement
             $out .= '<td style="text-align:center"><input type="checkbox" name="' . h($scope . '_' . $code) . '" value="1"' . (!empty($scopes[$scope]) ? ' checked' : '') . '></td>';
         }
         $out .= '</tr>';

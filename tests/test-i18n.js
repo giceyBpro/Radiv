@@ -9,7 +9,7 @@ const BODY = { isotope_code: 'iode131_25_fixation', dose_rate: 100, patient_size
 (async () => {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-'));
   const router = path.join(data, 'router.php');
-  fs.writeFileSync(router, `<?php $p = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH); if (in_array($p, ['/', '/en', '/en/', '/de/', '/fr/', '/sitemap.xml'], true) || str_starts_with($p, '/api/')) { putenv('RADIV_BACKEND=${ROOT}/backend'); require '${ROOT}/public/api/index.php'; return true; } return false;`);
+  fs.writeFileSync(router, `<?php $p = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH); if (in_array($p, ['/', '/en', '/en/', '/de/', '/es/', '/ar/', '/fr/', '/sitemap.xml'], true) || str_starts_with($p, '/api/')) { putenv('RADIV_BACKEND=${ROOT}/backend'); require '${ROOT}/public/api/index.php'; return true; } return false;`);
   const srv = spawn('php', ['-S', `127.0.0.1:${PORT}`, '-t', path.join(ROOT, 'public'), router], { env: { ...process.env, DATA_DIR: data, SITE_PUBLIC_URL: BASE }, stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 1200));
   const varDir = path.join(data, 'var'); fs.mkdirSync(varDir, { recursive: true });
@@ -71,6 +71,33 @@ const BODY = { isotope_code: 'iode131_25_fixation', dose_rate: 100, patient_size
     foreach ($cnt as $fr => $keys) { if (count($keys) > 1) { $tr = array_unique(array_map(fn($k) => Radiv\\I18nData\\TEXTS[$k]['en'] . '|' . Radiv\\I18nData\\TEXTS[$k]['de'], $keys)); if (count($tr) > 1) echo "CONFLIT " . implode(',', $keys) . "\\n"; } }
   `]).toString();
   t('textes : aucune traduction vide, aucun même texte français traduit de deux façons', out.trim() === '', out);
+
+  // 5. Langues « page imprimable seulement » (es, it, pt, ro, tr, ar) : jamais de pages /xx/ ni de drapeaux, textes et sens d'écriture pour l'impression
+  fs.writeFileSync(path.join(varDir, 'languages.json'), JSON.stringify({ en: { site: true, print: true }, es: { site: true, print: true }, ar: { site: true, print: true }, tr: { site: false, print: true }, it: { site: false, print: false } }));
+  t('langue d\'impression seule : /es/ répond 404 même si « site » est demandé', (await fetch(`${BASE}/es/`)).status === 404 && (await fetch(`${BASE}/ar/`)).status === 404);
+  const pc5 = await (await fetch(`${BASE}/api/public-config`)).json();
+  t('public-config : es et ar seulement pour l\'impression, jamais pour le calculateur ; langue non activée absente', JSON.stringify(pc5.languages.site.map((l) => l.code)) === '["fr","en"]' && JSON.stringify(pc5.languages.print.map((l) => l.code)) === '["fr","en","es","tr","ar"]' && pc5.languages.print.find((l) => l.code === 'ar').dir === 'rtl' && pc5.languages.print.find((l) => l.code === 'es').name === 'Español');
+  const fr5 = await (await fetch(`${BASE}/`)).text();
+  t('accueil : aucun drapeau ni hreflang pour une langue d\'impression seule', !/hreflang="(es|ar|tr)"|href="\/(es|ar)\/"/.test(fr5));
+  const sm5 = await (await fetch(`${BASE}/sitemap.xml`)).text();
+  t('plan du site : aucune adresse /es/ ni /ar/', !/\/(es|ar|tr)\//.test(sm5));
+  const ar = await (await fetch(`${BASE}/api/i18n?lang=ar`)).json();
+  t('/api/i18n?lang=ar : sens de droite à gauche, chiffres occidentaux, textes de la page imprimable', ar.ok && ar.dir === 'rtl' && ar.locale === 'ar-u-nu-latn' && ar.texts['print.btn.print'] === 'طباعة' && ar.texts['print.in.dx'] === 'المسافة X (m)' && /\{j\}.*\{h\}/.test(ar.texts['print.per']));
+  t('/api/i18n?lang=it : ignorée tant qu\'elle n\'est pas activée', (await fetch(`${BASE}/api/i18n?lang=it`)).status === 404);
+  const rows = {}; for (const l of ['es', 'tr', 'ar']) rows[l] = await post({ ...BODY, lang: l });
+  t('calcul lang=es : libellé et condition en espagnol, valeurs et codes inchangés', rows.es.lang === 'es' && rows.es.rows[0].label === 'Proximidad, incluso por la noche, con su pareja mayor de 60 años' && rows.es.rows[0].condition === 'Exposición: 8 h a 0,3 m (noche) + 3 h a 1 m · límite de dosis: 15 mSv' && rows.es.rows[0].value === frCalc.rows[0].value, JSON.stringify(rows.es.rows[0]));
+  t('calcul lang=tr : unités (h, m, mSv) en caractères latins, remarque « nuit » après la distance', rows.tr.rows[0].condition === 'Maruziyet: 8 h boyunca 0,3 m mesafede (gece) + 3 h boyunca 1 m mesafede · doz sınırı: 15 mSv', rows.tr.rows[0].condition);
+  t('calcul lang=ar : conditions en arabe avec unités latines, isotope traduit', rows.ar.lang === 'ar' && /8 h .* 0,3 m .*3 h .* 1 m .* 15 mSv/.test(rows.ar.rows[0].condition) && /^[\u0600-\u06FF]/.test(rows.ar.rows[0].label) && rows.ar.selected.situation === 'ورم متعدد النقائل', rows.ar.rows[0].condition + ' | ' + rows.ar.selected.situation);
+  const cure = await post({ ...BODY, cure_count: 4, lang: 'es' });
+  t('conditions « par cure » / « répartie sur n cures » traduites en espagnol', cure.rows.every((r) => !/cure/.test(r.condition)), JSON.stringify(cure.rows.map((r) => r.condition).filter((c) => /cure/.test(c))));
+  const out5 = execFileSync('php', ['-r', `
+    define('RADIV_ENTRY', 1); require '${ROOT}/backend/src/lib/i18n_data.php';
+    foreach (Radiv\\I18nData\\TEXTS as $k => $r) { if (!preg_match('/^(print\\.|scenarios\\.|iso\\..*\\.(display|situation|remark|reference)$|eng\\.|scn\\.|fields\\.(dose_rate|benign_activity_mbq|benign_fixation_pct|user_period_days|patient_size_cm)\\.(label|site))/', $k)) continue;
+      foreach (['es','it','pt','ro','tr','ar'] as $l) { if (!isset($r[$l]) || trim($r[$l]) === '') echo "MANQUE $k $l\\n";
+        else { preg_match_all('/\\{[^}]+\\}/', $r['fr'], $a); preg_match_all('/\\{[^}]+\\}/', $r[$l], $b); sort($a[0]); sort($b[0]); if ($a[0] !== $b[0]) echo "VARIABLES $k $l\\n"; } }
+    }
+  `]).toString();
+  t('six langues d\'impression : chaque texte de la page, des situations, des traitements et des messages est traduit, variables {…} intactes', out5.trim() === '', out5);
   srv.kill(); fs.rmSync(data, { recursive: true, force: true });
   console.log(`\n${pass} réussis, ${fail} échec(s)`); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

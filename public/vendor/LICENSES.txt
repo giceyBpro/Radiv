@@ -341,3 +341,9 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ===== ALTCHA (altcha 2.3.0, widget d'anti-robots) — MIT =====
 Fichiers : vendor/altcha/ (altcha.js, altcha.css, worker.js, fr-fr.js) ; texte complet de la licence : vendor/altcha/LICENSE.txt
 Éditeur : BAU Software s.r.o. (Union européenne). Aucun appel à un service externe : le défi est émis et vérifié par ce site.
+
+
+===== Noto Sans Arabic (@fontsource/noto-sans-arabic 5.3.1) — OFL-1.1 =====
+Fichiers : vendor/fonts-arabic.css, vendor/fonts/noto-sans-arabic-arabic-*.woff2 (sous-ensemble « arabic », utilisé par la page imprimable en arabe)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic)
+Licence SIL Open Font License 1.1 (texte complet plus haut, section Archivo) : http://scripts.sil.org/OFL

@@ -18,7 +18,16 @@ const ALL = [
     'fr' => ['Français', 'fr_FR', 'ltr', 'fr-FR'],
     'en' => ['English', 'en_GB', 'ltr', 'en-GB'],
     'de' => ['Deutsch', 'de_DE', 'ltr', 'de-DE'],
+    'es' => ['Español', 'es_ES', 'ltr', 'es-ES'],
+    'it' => ['Italiano', 'it_IT', 'ltr', 'it-IT'],
+    'pt' => ['Português', 'pt_PT', 'ltr', 'pt-PT'],
+    'ro' => ['Română', 'ro_RO', 'ltr', 'ro-RO'],
+    'tr' => ['Türkçe', 'tr_TR', 'ltr', 'tr-TR'],
+    'ar' => ['العربية', 'ar_AR', 'rtl', 'ar-u-nu-latn'],
 ];
+// Langues proposées seulement pour la page imprimable (pas de pages /xx/, pas de drapeaux, pas de plan du site) : textes limités à « print. », aux
+// situations, traitements et messages ; relecture par un locuteur natif nécessaire avant activation.
+const PRINT_ONLY = ['es', 'it', 'pt', 'ro', 'tr', 'ar'];
 const SCOPES = ['site', 'print'];
 // Familles de textes qui ne servent pas au navigateur du calculateur (restent côté serveur) : pas injectées dans la page.
 const SERVER_ONLY = ['iso.', 'eng.', 'scenarios.', 'fields.', 'api.'];
@@ -37,7 +46,11 @@ function settings(): array
     $out = [];
     foreach (ALL as $code => $_) {
         if ($code === 'fr') continue;
-        foreach (SCOPES as $scope) $out[$code][$scope] = is_array($data) && ($data[$code][$scope] ?? false) === true && isset(I18nData\TEXTS['seo.title'][$code]);
+        $has = in_array($code, PRINT_ONLY, true) ? 'print.title' : 'seo.title'; // texte témoin : la langue a ses traductions
+        foreach (SCOPES as $scope) {
+            $out[$code][$scope] = is_array($data) && ($data[$code][$scope] ?? false) === true && isset(I18nData\TEXTS[$has][$code])
+                && !($scope === 'site' && in_array($code, PRINT_ONLY, true));
+        }
     }
     return $cache = $out;
 }
@@ -208,15 +221,17 @@ function localize_condition(string $fr, string $lang): string
     $tpl = text('scn.cond.std', $lang);
     if (preg_match('/^(.*?)\{h1\}(.*?)\{d1\}(.*?)\{h2\}(.*?)\{limit\}(.*)$/su', $tpl, $t) !== 1) return $fr;
     [$lead, $hs, $ds, $hs2, $tail] = [$t[1], $t[2], $t[3], $t[4], $t[5]];
+    // « m + » : l'unité de distance (avec les mots qui la suivent, ex. « m mesafede » en turc) puis le séparateur « + » ; « h à 1 m · limite de dose : » répète l'unité.
+    if (preg_match('/^(.*?)(\s*\+\s*)$/su', $ds, $u) !== 1 || !str_starts_with($hs2, $hs . '1' . $u[1])) return $fr;
+    [$unit, $sep] = [$u[1], $u[2]];
+    $between = substr($hs2, strlen($hs . '1' . $unit));
     if (preg_match('/^Exposition : (.+) · limite de dose : ([0-9.,]+) mSv(.*)$/su', $fr, $m) !== 1) return $fr;
     $parts = [];
     foreach (explode(' + ', $m[1]) as $part) {
         if (preg_match('/^([0-9.,]+) h à ([0-9.,]+) m(?: \((.+)\))?$/su', $part, $p) !== 1) return $fr;
         $note = ($p[3] ?? '') === 'nuit' ? ' ' . text('scn.cond.night', $lang) : (($p[3] ?? '') !== '' ? ' (' . $p[3] . ')' : '');
-        $parts[] = number($p[1], $lang) . $hs . number($p[2], $lang) . ' m' . $note;
+        $parts[] = number($p[1], $lang) . $hs . number($p[2], $lang) . $unit . $note;
     }
-    $sep = substr($ds, 2);                                   // « m + » : on garde « + » et ses espaces
-    $between = substr($hs2, strlen($hs) + 3);                // « h à 1 m » déjà exprimé par l'unité : reste « · limite de dose : »
     $suffix = $m[3];
     $note2 = '';
     if (preg_match('/^ \(par cure, non cumulée\)$/u', $suffix) === 1) $note2 = ' ' . text('scn.cond.cure', $lang);

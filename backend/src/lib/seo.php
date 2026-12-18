@@ -22,7 +22,7 @@ const PAGES = [
 // Adresse demandée => adresse publique de la page (ou null si ce n'est pas une page gérée ici).
 function page_for_path(string $path): ?string
 {
-    if (preg_match('#^/([a-z]{2})/?$#', $path, $l) === 1 && isset(\Radiv\I18n\ALL[$l[1]]) && $l[1] !== 'fr') return '/';
+    if (preg_match('#^/([a-z]{2})/?$#', $path, $l) === 1 && isset(\Radiv\I18n\ALL[$l[1]]) && !in_array($l[1], \Radiv\I18n\PRINT_ONLY, true) && $l[1] !== 'fr') return '/';
     return match (rtrim($path, '/') === '' ? '/' : rtrim($path, '/')) {
         '/', '/index.html' => '/',
         '/patient', '/patient.html' => '/patient',
@@ -213,7 +213,7 @@ function handle(string $method, string $path): bool
             return true;
         }
         // Accueil dans une autre langue (/en/, /de/) : seulement si la langue est active pour le calculateur, sinon 404 comme une adresse inconnue.
-        if (preg_match('#^/([a-z]{2})/?$#', $path, $l) === 1 && $l[1] !== 'fr' && isset(\Radiv\I18n\ALL[$l[1]])) {
+        if (preg_match('#^/([a-z]{2})/?$#', $path, $l) === 1 && $l[1] !== 'fr' && isset(\Radiv\I18n\ALL[$l[1]]) && !in_array($l[1], \Radiv\I18n\PRINT_ONLY, true)) {
             return \Radiv\I18n\site_enabled($l[1]) && send('text/html; charset=utf-8', render('/', $l[1]), $method === 'HEAD');
         }
         $fiche = fiche_for_path($path);
