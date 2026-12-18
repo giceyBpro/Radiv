@@ -31,6 +31,18 @@ function langues_card(string $csrf): string
     return $out . '</table><p><button type="submit">Enregistrer les langues</button></p></form></section>';
 }
 
+/** Ajoute à la fin du .htaccess racine la règle des adresses /en/ et /de/ si elle manque (même bloc qu'install.php). Renvoie true si le bloc est en place. */
+function ensure_langues_htaccess(): bool
+{
+    $ht = rtrim(\Radiv\Config\web_root(), '/') . '/.htaccess';
+    $marker = '# /langues (calculateur traduit par l\'API PHP) v1';
+    $current = is_file($ht) ? (string) @file_get_contents($ht) : '';
+    if (strpos($current, $marker) !== false) return true;
+    if (!is_file($ht) ? !is_writable(dirname($ht)) : !is_writable($ht)) return false;
+    $block = $marker . "\nRewriteEngine On\nRewriteRule ^(en|de)/?$ api/index.php [L]\n";
+    return @file_put_contents($ht, rtrim($current, "\n") . "\n\n" . $block, LOCK_EX) !== false;
+}
+
 function do_langues(): bool
 {
     $admin = guard_post(true);
@@ -42,7 +54,11 @@ function do_langues(): bool
     }
     $ok = I18n\save($wanted);
     if ($ok) Updater\journal(['action' => 'langues', 'by' => $admin['email'], 'languages' => $wanted, 'ok' => true]);
-    Session\flash_set(['ok' => $ok, 'message' => $ok ? 'Langues enregistrées.' : 'Enregistrement impossible (dossier de données non accessible en écriture ?).']);
+    $message = $ok ? 'Langues enregistrées.' : 'Enregistrement impossible (dossier de données non accessible en écriture ?).';
+    if ($ok && array_filter($wanted, static fn($s) => !empty($s['site'])) && !ensure_langues_htaccess()) {
+        $message .= ' Règle /en/ /de/ non ajoutée au .htaccess (fichier non modifiable) : ajoutez « RewriteRule ^(en|de)/?$ api/index.php [L] » après « RewriteEngine On ».';
+    }
+    Session\flash_set(['ok' => $ok, 'message' => $message]);
     Http\redirect(home_url(), 303);
     return true;
 }
