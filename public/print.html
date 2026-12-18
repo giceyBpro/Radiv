@@ -26,7 +26,7 @@
     .grid { display:grid; grid-template-columns:1fr 1fr; gap:2mm 8mm; font-size:13px; }
     table { width:100%; border-collapse:collapse; font-size:13px; }
     th, td { border:1px solid var(--line); padding:6px; text-align:start; vertical-align:top; }
-    html[dir="rtl"] body { font-family:'Noto Sans Arabic', Arial, Helvetica, sans-serif; }
+    [dir="rtl"] { font-family:'Noto Sans Arabic', Arial, Helvetica, sans-serif; }
     th { background:#eee; }
     #resultRows td:first-child { white-space: pre-line; }
     .actions { margin:8px auto 18px; width:210mm; display:flex; gap:12px; }
@@ -74,7 +74,7 @@
   </div>
 
   <main class="sheet">
-    <h1>Durées de restriction des contacts — RIV</h1>
+    <h1 data-patient>Durées de restriction des contacts — RIV</h1>
     <div class="topline">
       <div><strong>Date :</strong> <span id="printDate">-</span></div>
     </div>
@@ -89,10 +89,10 @@
     </section>
 
     <section class="block">
-      <h2>Résultat du calcul</h2>
+      <h2 data-patient>Résultat du calcul</h2>
       <div id="referenceText" style="margin-bottom:4mm;">-</div>
       <div id="effectiveText" style="margin-bottom:4mm;">-</div>
-      <table>
+      <table data-patient>
         <thead>
           <tr>
             <th>Situation</th>
@@ -101,10 +101,10 @@
         </thead>
         <tbody id="resultRows"></tbody>
       </table>
-      <div class="warning-block">
+      <div class="warning-block" data-patient>
         Avertissement : seule l'exposition externe aux rayonnements est prise en compte ici. Le risque de contamination, externe ou interne, doit être maîtrisé selon les recommandations en vigueur.
       </div>
-      <div id="translationNotes" hidden>
+      <div id="translationNotes" data-patient hidden>
         <div class="warning-block">Calcul fondé sur l'harmonisation française des recommandations (SFMN) ; vérifiez la réglementation et les recommandations de votre pays.</div>
         <div class="muted" id="disclaimerText"></div>
       </div>
@@ -135,18 +135,22 @@
     }
 
     // ----- Langue du document ---------------------------------------------------------------------------------------------------------
-    // Le texte de la page est en français ; une autre langue (menu « Langue du document », langues actives du serveur) le remplace par ses
-    // textes (GET /api/i18n) et fait recalculer les libellés du résultat par l'API avec « lang ». Le calcul lui-même ne change jamais.
+    // Le texte de la page est en français. La « langue de la page » (celle du calculateur d'où l'on vient : français, anglais ou allemand) s'applique
+    // à tout le contexte (boutons, liens, saisies, références) ; la « langue du document » (menu, ou ?lang= de l'adresse) ne traduit que les éléments
+    // marqués data-patient (titre, résultat, avertissements), dont les libellés sont recalculés par l'API avec « lang ». Le calcul ne change jamais.
     const apiRaw = window.RADIOPROTECTION_API_URL || 'api';
     const API = (/^(?:[a-z]+:)?\/\//i.test(apiRaw) || apiRaw.startsWith('/') ? apiRaw : `/${apiRaw}`).replace(/\/+$/, '');
-    let T = {};            // clé → texte dans la langue du document (vide en français)
-    let MAP = {};          // texte français normalisé → traduction
+    let T = {};            // clé → texte dans la langue de la page (vide en français)
+    let MAP = {};          // texte français normalisé → traduction, langue de la page
+    let MAPD = {};         // idem pour la langue du document (éléments data-patient)
+    let TD = {};           // clé → texte dans la langue du document
     let LOCALE = 'fr-FR';
     const tr = (key, fallback, vars) => {
       let text = T[key] ?? fallback;
       if (vars) for (const name of Object.keys(vars)) text = text.split(`{${name}}`).join(String(vars[name]));
       return text;
     };
+    const trd = (key, fallback) => TD[key] ?? fallback;
     const normText = (t) => t.replace(/\s+/g, ' ').trim();
     const dictionaries = {};
     async function loadDictionary(lang) {
@@ -167,7 +171,7 @@
       while (walker.nextNode()) nodes.push(walker.currentNode);
       nodes.forEach((n) => {
         if (n.__fr === undefined) n.__fr = n.nodeValue;
-        const t = MAP[normText(n.__fr)];
+        const t = (n.parentElement.closest('[data-patient]') ? MAPD : MAP)[normText(n.__fr)];
         n.nodeValue = t !== undefined ? n.__fr.replace(normText(n.__fr), t) : n.__fr;
       });
       if (document.__frTitle === undefined) document.__frTitle = document.title;
@@ -184,33 +188,40 @@
     let payload = null;
     let printLanguages = [{ code: 'fr', name: 'Français', dir: 'ltr' }];
 
-    async function renderSheet(lang) {
-      const sourceLang = payload.lang || 'fr';
-      let result = payload.result || {};
-      let isotopeLabel = (payload.form || {}).isotope_label;
-      let usedLang = lang;
-      T = {}; MAP = {}; LOCALE = 'fr-FR';
-      if (lang !== 'fr') {
-        try { const d = await loadDictionary(lang); T = d.texts; MAP = d.map; LOCALE = d.locale || 'fr-FR'; } catch (_) { usedLang = 'fr'; setStatus(tr('print.er.translate', 'Traduction indisponible : le document est affiché dans sa langue d’origine.'), true); }
+    const NO_DICT = { texts: {}, map: {}, locale: 'fr-FR' };
+    async function renderSheet(docLang) {
+      const pageLang = payload.lang || 'fr';
+      let pageDict = NO_DICT; let usedPage = pageLang;
+      if (pageLang !== 'fr') { try { pageDict = await loadDictionary(pageLang); } catch (_) { usedPage = 'fr'; } }
+      let docDict = pageDict; let usedDoc = docLang;
+      if (docLang !== pageLang) {
+        try { docDict = docLang === 'fr' ? NO_DICT : await loadDictionary(docLang); } catch (_) { usedDoc = usedPage; setStatus(tr('print.er.translate', 'Traduction indisponible : le document est affiché dans sa langue d’origine.'), true); }
       }
-      document.documentElement.lang = usedLang;
-      document.documentElement.dir = (printLanguages.find((l) => l.code === usedLang) || {}).dir || 'ltr';
+      T = pageDict.texts; MAP = pageDict.map; LOCALE = pageDict.locale || 'fr-FR';
+      if (usedDoc === usedPage) docDict = pageDict;
+      TD = docDict.texts; MAPD = docDict.map;
+      const dirOf = (code) => (printLanguages.find((l) => l.code === code) || {}).dir || 'ltr';
+      document.documentElement.lang = usedPage;
+      document.documentElement.dir = dirOf(usedPage);
+      document.querySelectorAll('[data-patient]').forEach((el) => { el.lang = usedDoc; el.dir = dirOf(usedDoc); });
       translateStatic();
-      // Libellés du résultat dans la langue choisie : nouvelle réponse de l'API avec les mêmes saisies (jamais d'autre donnée que celles de la page).
-      if (usedLang !== sourceLang && payload.request) {
+      // Libellés du résultat (destinés au patient) dans la langue du document : nouvelle réponse de l'API avec les mêmes saisies (jamais d'autre donnée
+      // que celles de la page) ; le contexte (type de traitement saisi, période effective...) reste dans la langue de la page.
+      const contextResult = payload.result || {};
+      let result = contextResult;
+      const isotopeLabel = (payload.form || {}).isotope_label;
+      if (usedDoc !== pageLang && payload.request) {
         try {
-          const body = { ...payload.request, ...(usedLang !== 'fr' ? { lang: usedLang } : { lang: undefined }) };
+          const body = { ...payload.request, ...(usedDoc !== 'fr' ? { lang: usedDoc } : { lang: undefined }) };
           const r = await fetch(`${API}/calculate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
           if (r.ok) result = await r.json();
-          const c = await fetch(`${API}/public-config${usedLang !== 'fr' ? `?lang=${usedLang}` : ''}`);
-          if (c.ok) { const labels = (await c.json()).isotope_labels || {}; const code = result.selected && result.selected.api_code; if (labels[code]) isotopeLabel = labels[code]; }
         } catch (_) { /* libellés laissés dans la langue de la page d'origine */ }
       }
       const date = new Date(payload.generated_at || Date.now());
       document.getElementById('printDate').textContent = date.toLocaleDateString(LOCALE) + ' ' + date.toLocaleTimeString(LOCALE);
 
       const form = payload.form || {};
-      const selectedApiCode = result.selected?.api_code || '';
+      const selectedApiCode = contextResult.selected?.api_code || '';
       const cureIsotopeSet = new Set(['psma_177lu', 'lutetium177_net']);
       const shouldShowCureCount = cureIsotopeSet.has(selectedApiCode);
       const inputEntries = [
@@ -233,8 +244,8 @@
 
       const sourceRef = 'Carlier et al., Médecine Nucléaire 2026;50:131-136 — https://doi.org/10.1016/j.mednuc.2026.03.002';
       document.getElementById('referenceText').innerHTML = `<strong>${safe(tr('print.ref', 'Référence / source :'))}</strong> ${linkDoi(safe(sourceRef))}`;
-      const effDays = result.effective_days ?? '-';
-      const effHours = result.effective_hours ?? '-';
+      const effDays = contextResult.effective_days ?? '-';
+      const effHours = contextResult.effective_hours ?? '-';
       const num = (v) => (typeof v === 'number' ? new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 12 }).format(v) : v);
       const perText = tr('print.per', 'Période effective utilisée : {j} jours ({h} heures)', { j: num(effDays), h: num(effHours) });
       const colon = perText.indexOf(':');
@@ -259,8 +270,8 @@
           }));
       document.getElementById('resultRows').innerHTML = fillRows(rows);
       // Mentions propres aux langues autres que le français : application de la méthode française, traduction non officielle.
-      document.getElementById('translationNotes').hidden = usedLang === 'fr';
-      document.getElementById('disclaimerText').textContent = usedLang === 'fr' ? '' : tr('print.disclaimer', '');
+      document.getElementById('translationNotes').hidden = usedDoc === 'fr';
+      document.getElementById('disclaimerText').textContent = usedDoc === 'fr' ? '' : trd('print.disclaimer', '');
     }
 
     (function bootstrap() {
@@ -288,7 +299,7 @@
           const select = document.getElementById('printLang');
           printLanguages.forEach((l) => { const o = document.createElement('option'); o.value = l.code; o.textContent = l.name; select.appendChild(o); });
           const wanted = new URLSearchParams(window.location.search).get('lang') || payload.lang || 'fr';
-          select.value = printLanguages.some((l) => l.code === wanted) ? wanted : 'fr';
+          select.value = printLanguages.some((l) => l.code === wanted) ? wanted : (printLanguages.some((l) => l.code === payload.lang) ? payload.lang : 'fr');
           document.getElementById('langSelectWrap').hidden = printLanguages.length < 2;
           select.addEventListener('change', () => renderSheet(select.value));
           await renderSheet(select.value);
