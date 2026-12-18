@@ -482,6 +482,7 @@
       $('durationHead').innerHTML = durationHeadHtml(false);
       const printBtn = $('printBtn');
       if (printBtn.hasAttribute('data-show-after-calc')) printBtn.hidden = true;
+      showPrintLangs(false);
     }
 
     // En-tête de la colonne des durées : « Durée restriction (jours) », avec « après chaque cure » quand il y a plusieurs cures.
@@ -547,6 +548,7 @@
       lastResult = result;
       const printBtn = $('printBtn');
       if (printBtn.hasAttribute('data-show-after-calc')) printBtn.hidden = false;
+      showPrintLangs(true);
       const selected = result.selected;
       if (selectedCalculationMode) selectedCalculationMode = result.calculation_mode || selectedCalculationMode;
       renderCalculationModeSelector();
@@ -823,6 +825,7 @@
         const [config, site] = await Promise.all([fetchConfig(), fetchPublicConfig()]);
         if (config.maintenance) { showMaintenanceNotice(); return; }
         isotopeLabels = (site && site.isotope_labels) || {};
+        renderPrintLangs(site);
         isotopes = orderedIsotopes(config, site && site.isotope_order);
         cureOptionsByIsotope = config.cure_options_by_isotope || {};
         isotopeInputs = config.isotope_inputs || {};
@@ -855,7 +858,28 @@
       }
     }
 
-    function openPrintableVersion() {
+    // Langues proposées par le serveur pour la page imprimable (hors la langue de la page) : un bouton par langue, à côté de « version imprimable ».
+    let printLangList = [];
+    function showPrintLangs(visible) {
+      const box = $('printLangs');
+      if (box) box.hidden = !(visible && printLangList.length);
+    }
+    function renderPrintLangs(site) {
+      const box = $('printLangs');
+      if (!box) return;
+      printLangList = ((site && site.languages && site.languages.print) || []).filter((l) => l.code !== LANG);
+      const holder = $('printLangBtns');
+      holder.textContent = '';
+      printLangList.forEach((l) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = l.code.toUpperCase(); b.title = l.name; b.setAttribute('aria-label', l.name);
+        b.addEventListener('click', () => openPrintableVersion(l.code));
+        holder.appendChild(b);
+      });
+      showPrintLangs(!!lastResult);
+    }
+
+    function openPrintableVersion(docLang) {
       if (!lastResult) return;
       const payload = {
         generated_at: new Date().toISOString(),
@@ -877,7 +901,7 @@
         result: lastResult
       };
       localStorage.setItem('radioprotection_print_payload', JSON.stringify(payload));
-      window.open('/print', '_blank');
+      window.open('/print' + (typeof docLang === 'string' ? `?lang=${encodeURIComponent(docLang)}` : ''), '_blank');
     }
 
     function openExplanatoryVersion() {
@@ -903,7 +927,7 @@
       window.open('/explain', '_blank');
     }
 
-    $('printBtn').addEventListener('click', openPrintableVersion);
+    $('printBtn').addEventListener('click', () => openPrintableVersion());
     const explainBtn = $('explainBtn');
     if (explainBtn) explainBtn.addEventListener('click', openExplanatoryVersion);
 

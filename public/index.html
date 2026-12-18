@@ -490,6 +490,9 @@
       cursor: pointer;
     }
     .print-btn:hover { border-color: var(--accent); color: var(--accent-strong); }
+    .print-langs { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13px; color: var(--muted, inherit); }
+    .print-langs button { border: 1px solid var(--border); background: var(--paper); color: var(--ink); padding: 5px 10px; font-weight: 600; font-size: 12px; border-radius: 999px; cursor: pointer; margin-inline-end: 4px; }
+    .print-langs button:hover { border-color: var(--accent); color: var(--accent-strong); }
     .calculate-btn {
       background: var(--good);
       color: var(--accent-contrast);
@@ -654,6 +657,7 @@
 
     <div class="quick-actions no-print">
       <button type="button" class="print-btn" id="printBtn" hidden data-show-after-calc>Ouvrir la version imprimable (A4)</button>
+      <span class="print-langs" id="printLangs" hidden><span>Version imprimable en :</span><span id="printLangBtns"></span></span>
       <a class="inline-link" href="/contact"><strong>Contact</strong></a>
       <a class="inline-link" href="/doc"><strong>Info API</strong></a>
     </div>
@@ -866,6 +870,6 @@
         .catch(function () { /* injoignable : l'avis reste affiché */ });
     })();
   </script><!--/MAINTENANCE-GATE-->
-  <script src="app.js?v=1f40d0bc"></script>
+  <script src="app.js?v=19dafe62"></script>
 </body>
 </html>
