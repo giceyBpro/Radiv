@@ -31,16 +31,22 @@ function langues_card(string $csrf): string
     return $out . '</table><p><button type="submit">Enregistrer les langues</button></p></form></section>';
 }
 
-/** Ajoute à la fin du .htaccess racine la règle des adresses /en/ et /de/ si elle manque (même bloc qu'install.php). Renvoie true si le bloc est en place. */
+/** Ajoute à la fin du .htaccess racine les règles qui manquent pour l'accueil par l'API (drapeaux) et /en/ /de/ (mêmes blocs qu'install.php). Renvoie true si tout est en place. */
 function ensure_langues_htaccess(): bool
 {
     $ht = rtrim(\Radiv\Config\web_root(), '/') . '/.htaccess';
-    $marker = '# /langues (calculateur traduit par l\'API PHP) v1';
+    $seo = '# /seo (accueil, mentions légales et plan du site par l\'API PHP) v1';
+    $langs = '# /langues (calculateur traduit par l\'API PHP) v1';
+    $blocks = [
+        $seo => $seo . "\nRewriteEngine On\nRewriteRule ^(index\\.html)?$ api/index.php [L]\nRewriteRule ^mentions-legales\\.html$ api/index.php [L]\nRewriteRule ^sitemap\\.xml$ api/index.php [L]\n",
+        $langs => $langs . "\nRewriteEngine On\nRewriteRule ^(en|de)/?$ api/index.php [L]\n",
+    ];
     $current = is_file($ht) ? (string) @file_get_contents($ht) : '';
-    if (strpos($current, $marker) !== false) return true;
+    $add = '';
+    foreach ($blocks as $marker => $block) if (strpos($current, $marker) === false) $add .= "\n" . $block;
+    if ($add === '') return true;
     if (!is_file($ht) ? !is_writable(dirname($ht)) : !is_writable($ht)) return false;
-    $block = $marker . "\nRewriteEngine On\nRewriteRule ^(en|de)/?$ api/index.php [L]\n";
-    return @file_put_contents($ht, rtrim($current, "\n") . "\n\n" . $block, LOCK_EX) !== false;
+    return @file_put_contents($ht, rtrim($current, "\n") . "\n" . $add, LOCK_EX) !== false;
 }
 
 function do_langues(): bool
