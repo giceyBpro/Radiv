@@ -7,7 +7,7 @@ let pass = 0; let fail = 0;
 const t = (n, c, d = '') => { if (c) { pass += 1; console.log(`OK    ${n}`); } else { fail += 1; console.log(`ÉCHEC ${n} ${d}`); } };
 (async () => {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-br-')); fs.mkdirSync(path.join(data, 'var'));
-  fs.writeFileSync(path.join(data, 'var/languages.json'), JSON.stringify({ en: { site: true, print: true }, de: { site: true, print: true } }));
+  fs.writeFileSync(path.join(data, 'var/languages.json'), JSON.stringify({ en: { site: true, print: true }, de: { site: true, print: true }, es: { site: false, print: true }, ar: { site: false, print: true } }));
   const router = path.join(data, 'router.php');
   fs.writeFileSync(router, `<?php $p = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH); if ($p === '/print') { readfile('${ROOT}/public/print.html'); return true; } if (in_array($p, ['/', '/en/', '/de/', '/sitemap.xml'], true) || str_starts_with($p, '/api/')) { putenv('RADIV_BACKEND=${ROOT}/backend'); require '${ROOT}/public/api/index.php'; return true; } return false;`);
   const php = spawn('php', ['-S', `127.0.0.1:${PORT}`, '-t', path.join(ROOT, 'public'), router], { env: { ...process.env, DATA_DIR: data, SITE_PUBLIC_URL: BASE }, stdio: 'ignore' });
@@ -30,7 +30,7 @@ const t = (n, c, d = '') => { if (c) { pass += 1; console.log(`OK    ${n}`); } e
   const [print] = await Promise.all([ctx.waitForEvent('page'), page.click('#printBtn')]);
   await print.waitForSelector('#printLang option', { state: 'attached', timeout: 8000 });
   await print.waitForFunction(() => document.getElementById('resultRows').children.length > 3, null, { timeout: 8000 });
-  t('page imprimable : menu « Langue du document » (FR, EN, DE), langue de la page d\'origine présélectionnée', (await print.$$eval('#printLang option', (o) => o.map((x) => x.value).join())) === 'fr,en,de' && (await print.inputValue('#printLang')) === 'en');
+  t('page imprimable : menu « Langue du document » (FR, EN, DE, ES, AR), langue de la page d\'origine présélectionnée', (await print.$$eval('#printLang option', (o) => o.map((x) => x.value).join())) === 'fr,en,de,es,ar' && (await print.inputValue('#printLang')) === 'en');
   t('page imprimable en anglais : textes fixes et lignes traduits', /Print/.test(await print.innerText('#printNowBtn')) && /Contact restriction durations/.test(await print.innerText('h1')) && /partner/.test(await print.innerText('#resultRows')));
   await print.selectOption('#printLang', 'de');
   await print.waitForFunction(() => /Drucken/.test(document.getElementById('printNowBtn').innerText) && /Partner/.test(document.getElementById('resultRows').innerText), null, { timeout: 8000 });
@@ -38,6 +38,12 @@ const t = (n, c, d = '') => { if (c) { pass += 1; console.log(`OK    ${n}`); } e
   await print.selectOption('#printLang', 'fr');
   await print.waitForFunction(() => /Imprimer/.test(document.getElementById('printNowBtn').innerText) && /Proximité/.test(document.getElementById('resultRows').innerText), null, { timeout: 8000 });
   t('retour au français : textes d\'origine rétablis, mention de traduction masquée', !(await print.locator('#translationNotes').isVisible()));
+  await print.selectOption('#printLang', 'ar');
+  await print.waitForFunction(() => document.documentElement.dir === 'rtl' && /طباعة/.test(document.getElementById('printNowBtn').innerText) && /[\u0600-\u06FF]/.test(document.getElementById('resultRows').innerText), null, { timeout: 8000 });
+  t('page imprimable en arabe : sens de droite à gauche, police arabe hébergée, texte arabe et unités latines', (await print.getAttribute('html', 'lang')) === 'ar' && /Noto Sans Arabic/.test(await print.evaluate(() => getComputedStyle(document.body).fontFamily)) && /[\u0600-\u06FF]/.test(await print.innerText('h1')) && /\(µSv\/h\)/.test(await print.innerText('main')) && await print.locator('#translationNotes').isVisible());
+  await print.selectOption('#printLang', 'es');
+  await print.waitForFunction(() => document.documentElement.lang === 'es' && /Imprimir/.test(document.getElementById('printNowBtn').innerText) && /Proximidad/.test(document.getElementById('resultRows').innerText), null, { timeout: 8000 });
+  t('page imprimable en espagnol : retour de droite à gauche vers gauche à droite, libellés espagnols, aucun texte français restant, note d\'application traduite', (await print.evaluate(() => document.documentElement.dir)) === 'ltr' && /Duración de las restricciones/.test(await print.innerText('h1')) && !/Calcul fondé|Avertissement|Période effective|Durée|Situation/.test(await print.innerText('main')) && /Cálculo basado en la armonización francesa/.test(await print.innerText('main')));
   // Allemand : page /de/ et retour français par le drapeau
   await page.goto(`${BASE}/de/?isotope=psma_177lu`);
   await page.waitForFunction(() => document.querySelectorAll('#isotope option').length > 3);
