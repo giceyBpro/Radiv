@@ -33,7 +33,7 @@ const DEFAULT_REPO = 'giceyBpro/Radiv';
 // qu'elles restent identiques). Chemins du DÉPÔT : « public/... » va dans la racine web, « backend/... » dans le
 // dossier du backend. downloads/, vendor/ et backend/ sont traités par préfixe dans allowed().
 $FRONTEND_FILES = array(
-    'index.html', 'app.js', 'print.html', 'explain.html', 'contact.html',
+    'index.html', 'app.js', 'print.html', 'contact.html',
     'mentions-legales.html', 'patient.html', 'api-fonctionnement.html', 'test-api.html', 'xplore.html',
     'favicon.ico', 'og-image.png', 'robots.txt',
 );
@@ -883,7 +883,7 @@ function htaccess_blocks($siteUrl, $backendUrlPath)
 {
     $routes = array(
         'legal' => 'mentions-legales.html', 'contact' => 'contact.html', 'print' => 'print.html',
-        'explain' => 'explain.html', 'doc' => 'api-fonctionnement.html', 'test-api' => 'test-api.html', 'xplore' => 'xplore.html',
+        'doc' => 'api-fonctionnement.html', 'test-api' => 'test-api.html', 'xplore' => 'xplore.html',
     );
     $blocks = array();
     foreach ($routes as $route => $target) {

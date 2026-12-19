@@ -907,32 +907,7 @@
       window.open('/print' + (typeof docLang === 'string' ? `?lang=${encodeURIComponent(docLang)}` : ''), '_blank');
     }
 
-    function openExplanatoryVersion() {
-      if (!lastResult) return;
-      const payload = {
-        generated_at: new Date().toISOString(),
-        form: {
-          isotope_label: $('isotope').selectedOptions[0]?.textContent || '',
-          dose_rate: $('doseRate').value,
-          patient_size_cm: $('patientSize').value,
-          benign_activity_mbq: $('benignActivityMbq').value,
-          benign_fixation_pct: $('benignFixation').value,
-          user_period_days: $('userPeriodDays').value,
-          user_hours_1: $('userHours1').value,
-          user_distance_1: $('userDistance1').value,
-          user_hours_2: $('userHours2').value,
-          user_limit: $('userLimit').value,
-          cure_count: selectedCureCount
-        },
-        result: lastResult
-      };
-      localStorage.setItem('radioprotection_explain_payload', JSON.stringify(payload));
-      window.open('/explain', '_blank');
-    }
-
     $('printBtn').addEventListener('click', () => openPrintableVersion());
-    const explainBtn = $('explainBtn');
-    if (explainBtn) explainBtn.addEventListener('click', openExplanatoryVersion);
 
     bootstrap().catch((error) => {
       $('errorBox').style.display = 'block';

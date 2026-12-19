@@ -128,7 +128,7 @@ const msg = (html) => (html.match(/<p class="msg">([^<]*)</) || [])[1] || '';
     const rb = await (await fetch(`${BASE}/robots.txt`)).text(); const og = await fetch(`${BASE}/og-image.png`);
     t('robots.txt : tout autorisé sauf API et modèles, configuration de la page accessible, plan du site déclaré', /^Allow: \/$/m.test(rb) && /^Disallow: \/api\/$/m.test(rb) && /^Allow: \/api\/config\$$/m.test(rb) && /^Disallow: \/downloads\/$/m.test(rb) && /^Sitemap: .*\/sitemap\.xml$/m.test(rb) && !/\/auth/.test(rb));
     t('image de partage et icône servies', og.status === 200 && /png/.test(og.headers.get('content-type') || '') && (await fetch(`${BASE}/favicon.ico`)).status === 200);
-    t('pages secondaires en « noindex » (aide patient, test API...)', (await (await fetch(`${BASE}/explain`)).text()).includes('noindex') && (await (await fetch(`${BASE}/test-api`)).text()).includes('noindex'));
+    t('pages secondaires en « noindex » (test API...)', (await (await fetch(`${BASE}/test-api`)).text()).includes('noindex'));
   }
   t('GET /health → 200', (await fetch(`${BASE}/health`)).status === 200);
   const au = await fetch(`${BASE}/auth`, { redirect: 'manual' }); t('/auth redirige vers Google', au.status === 302 && /accounts\.google\.com/.test(au.headers.get('location')), `${au.status} ${au.headers.get('location')}`);
