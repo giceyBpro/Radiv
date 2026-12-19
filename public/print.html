@@ -42,11 +42,6 @@
       font-weight: 700;
       line-height: 1.3;
     }
-    .independence {
-      margin-top: 4mm;
-      font-size: 11px;
-      color: #444;
-    }
     .copyright {
       margin-top: 4mm;
       font-size: 11px;
@@ -109,7 +104,6 @@
         <div class="muted" id="disclaimerText"></div>
       </div>
     </section>
-    <div class="independence">Outil en ligne de la SFMN : <a data-sfmn-link href="https://www.acoramen.net/index.php?option=com_evictionperiod&amp;Itemid=5141&amp;lang=fr" style="color:inherit">acoramen.net</a></div>
     <div class="copyright" id="copyrightText">© -</div>
   </main>
 
@@ -285,8 +279,6 @@
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
           if (d && typeof d.copyright_owner === 'string' && d.copyright_owner) showCopyright(d.copyright_owner);
-          // Adresse de l'outil de la SFMN : celle de la configuration du site (SFMN_CALCULATOR_URL)
-          if (d && /^https?:\/\//.test(d.sfmn_tool_url || '')) document.querySelectorAll('[data-sfmn-link]').forEach((a) => { a.href = d.sfmn_tool_url; a.textContent = new URL(d.sfmn_tool_url).hostname; });
           const list = d && d.languages && Array.isArray(d.languages.print) ? d.languages.print : [];
           if (list.length > 1) printLanguages = list;
         })
