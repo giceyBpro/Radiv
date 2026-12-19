@@ -21,8 +21,8 @@ if (!defined('RADIV_ENTRY')) { http_response_code(404); exit; } // jamais exécu
 // api_code du moteur → intitulé affiché par RadIV.
 const LABELS = [
     'iode131_0_fixation'  => 'Iode 131 (0 %) · néoplasie',
-    'iode131_5_fixation'  => 'Iode 131 (5 %) · néoplasie oligométastatique',
-    'iode131_25_fixation' => 'Iode 131 (25 %) · néoplasie multimétastatique',
+    'iode131_5_fixation'  => 'Iode 131 (5 %) · néoplasie',
+    'iode131_25_fixation' => 'Iode 131 (25 %) · néoplasie',
     'iode131_benin'       => 'Iode 131 · indication non néoplasique',
     'lipiodol_131i'       => 'Lipiodol marqué à l\'iode 131',
     'lutetium177_net'     => 'Lutétium 177 · tumeurs neuroendocrines',
