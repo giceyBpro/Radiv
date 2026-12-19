@@ -38,7 +38,6 @@ install.php, update.php   installation web (seule méthode) et mise à jour de s
 |---|---|
 | `index.html` | Application principale : saisie dosimétrique, calcul des consignes, résultat interactif. |
 | `print.html` | Version imprimable A4 du résultat (PDF, image, copie). |
-| `explain.html` | Version explicative simplifiée destinée au patient. |
 | `xplore.html` | Page de téléchargement des modèles Xplore RIS (questionnaire QUDEM + insertion automatique). |
 | `contact.html` | Formulaire de contact protégé par ALTCHA (anti-robots local), envoi email côté backend. |
 | `img/*.webp` | Illustrations de la page `/patient` (images WebP, dossier autorisé dans la liste blanche de l'installeur, de `update.php` et de `/auth` : `public/img/<nom-en-minuscules>.webp` uniquement). Générées par IA, retouchées (pas de valeur chiffrée, frise sans numéros de jour, pastilles « À limiter »), mentionnées dans les mentions légales. |
@@ -51,7 +50,7 @@ install.php, update.php   installation web (seule méthode) et mise à jour de s
 | `downloads/` | Modèles Xplore à importer dans un RIS Xplore (voir `xplore.html`). |
 | `robots.txt` | Autorise l'indexation de la page d'accueil uniquement (voir [Référencement](#référencement)). |
 
-`install.php` ajoute dans `.htaccess` des raccourcis sans `.html` pour ces pages : `/legal`, `/contact`, `/print`, `/explain`, `/doc` (→ `api-fonctionnement.html`),
+`install.php` ajoute dans `.htaccess` des raccourcis sans `.html` pour ces pages : `/legal`, `/contact`, `/print`, `/doc` (→ `api-fonctionnement.html`),
 `/test-api`, `/xplore`. La consultation des mesures n'a plus de page statique : elle fait partie
 de l'administration du site, derrière la connexion Google (voir [Administration](#administration-du-site-auth--connexion-google-mesures-mises-à-jour)).
 

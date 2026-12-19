@@ -163,15 +163,13 @@ for (let i = 0; i < 60; i += 1) addRow(NOW - 600e3 - i * 1000, full(`4.4.4.${i}`
     const rowsText = await page.locator('#resultsBody tr').allInnerTexts();
     t('page d\'accueil: 8 lignes (7 scénarios + le nouveau), la nouvelle avec libellé, durée et conditions', rowsText.length === 8 && rowsText.some((x) => /voisin de palier/.test(x) && /12/.test(x) && /1 h à 1 m/.test(x)), rowsText.length + ' lignes');
     await page.unroute('**/api/calculate');
-    // consignes patient et version imprimable: lignes générées d'après result.rows
+    // version imprimable: lignes générées d'après result.rows
     const payload = { generated_at: new Date().toISOString(), form: { isotope_label: 'Radium-223' }, result: { ok: true, selected: { label: 'Radium-223' }, effective_days: 11.43, effective_hours: 274.32, rows: [{ audience_code: 'collegues_travail', label: 'Présence auprès de collègues de travail', value: 38 }, extraRow] } };
     await page.goto(`${BASE}/`);
-    await page.evaluate((p) => { localStorage.setItem('radioprotection_explain_payload', JSON.stringify(p)); localStorage.setItem('radioprotection_print_payload', JSON.stringify(p)); }, payload);
-    await page.goto(`${BASE}/explain`);
-    t('consignes patient: ligne du nouveau scénario (libellé, durée, consigne générique)', /voisin de palier \(12 jours\)/.test(await page.locator('#rulesList').innerText()) && /gardez une distance raisonnable/.test(await page.locator('#rulesList').innerText()));
+    await page.evaluate((p) => { localStorage.setItem('radioprotection_print_payload', JSON.stringify(p)); }, payload);
     await page.goto(`${BASE}/print`);
     t('version imprimable: ligne du nouveau scénario', /voisin de palier/.test(await page.locator('#resultRows').innerText()));
-    await page.evaluate(() => { localStorage.removeItem('radioprotection_explain_payload'); localStorage.removeItem('radioprotection_print_payload'); }); }
+    await page.evaluate(() => { localStorage.removeItem('radioprotection_print_payload'); }); }
 
   console.log('\n— Onglet Radiv: le site reste utilisable depuis l\'administration en maintenance complète');
   { const mf = path.join(WWW, 'backend/data/var/maintenance.json');
