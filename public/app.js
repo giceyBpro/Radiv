@@ -872,7 +872,10 @@
       holder.textContent = '';
       printLangList.forEach((l) => {
         const b = document.createElement('button');
-        b.type = 'button'; b.textContent = l.code.toUpperCase(); b.title = l.name; b.setAttribute('aria-label', l.name);
+        const label = l.label || l.name;
+        b.type = 'button'; b.title = label; b.setAttribute('aria-label', label);
+        if (l.flag) b.insertAdjacentHTML('beforeend', l.flag); // drapeau fourni par le serveur (SVG fixe)
+        const code = document.createElement('span'); code.textContent = l.code.toUpperCase(); b.appendChild(code);
         b.addEventListener('click', () => openPrintableVersion(l.code));
         holder.appendChild(b);
       });

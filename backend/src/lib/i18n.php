@@ -28,6 +28,12 @@ const ALL = [
 // Langues proposées seulement pour la page imprimable (pas de pages /xx/, pas de drapeaux, pas de plan du site) : textes limités à « print. », aux
 // situations, traitements et messages ; relecture par un locuteur natif nécessaire avant activation.
 const PRINT_ONLY = ['es', 'it', 'pt', 'ro', 'tr', 'ar'];
+// Nom de chaque langue dans la langue du site (info-bulle des boutons de langue d'impression).
+const NAMES = [
+    'fr' => ['fr' => 'Français', 'en' => 'Anglais', 'de' => 'Allemand', 'es' => 'Espagnol', 'it' => 'Italien', 'pt' => 'Portugais', 'ro' => 'Roumain', 'tr' => 'Turc', 'ar' => 'Arabe'],
+    'en' => ['fr' => 'French', 'en' => 'English', 'de' => 'German', 'es' => 'Spanish', 'it' => 'Italian', 'pt' => 'Portuguese', 'ro' => 'Romanian', 'tr' => 'Turkish', 'ar' => 'Arabic'],
+    'de' => ['fr' => 'Französisch', 'en' => 'Englisch', 'de' => 'Deutsch', 'es' => 'Spanisch', 'it' => 'Italienisch', 'pt' => 'Portugiesisch', 'ro' => 'Rumänisch', 'tr' => 'Türkisch', 'ar' => 'Arabisch'],
+];
 const SCOPES = ['site', 'print'];
 // Familles de textes qui ne servent pas au navigateur du calculateur (restent côté serveur) : pas injectées dans la page.
 const SERVER_ONLY = ['iso.', 'eng.', 'scenarios.', 'fields.', 'api.'];
@@ -174,6 +180,13 @@ function flag_svg(string $code): string
         'fr' => $svg('<rect width="10" height="20" fill="#1f3f9f"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#d9293b"/>'),
         'en' => $svg('<rect width="30" height="20" fill="#1f2f7a"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#c8102e" stroke-width="1.6"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M15 0V20M0 10H30" stroke="#c8102e" stroke-width="3.4"/>'),
         'de' => $svg('<rect width="30" height="7" fill="#111"/><rect y="7" width="30" height="6.5" fill="#d00"/><rect y="13.5" width="30" height="6.5" fill="#ffce00"/>'),
+        'es' => $svg('<rect width="30" height="20" fill="#aa151b"/><rect y="5" width="30" height="10" fill="#f1bf00"/>'),
+        'it' => $svg('<rect width="10" height="20" fill="#009246"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#ce2b37"/>'),
+        'pt' => $svg('<rect width="30" height="20" fill="#ff0000"/><rect width="12" height="20" fill="#006600"/><circle cx="12" cy="10" r="3.6" fill="#ffcc00"/><circle cx="12" cy="10" r="2.2" fill="#fff" stroke="#c00" stroke-width="0.7"/>'),
+        'ro' => $svg('<rect width="10" height="20" fill="#002b7f"/><rect x="10" width="10" height="20" fill="#fcd116"/><rect x="20" width="10" height="20" fill="#ce1126"/>'),
+        'tr' => $svg('<rect width="30" height="20" fill="#e30a17"/><circle cx="11" cy="10" r="5" fill="#fff"/><circle cx="12.4" cy="10" r="4" fill="#e30a17"/><polygon points="17.20,7.50 17.79,9.19 19.58,9.23 18.15,10.31 18.67,12.02 17.20,11.00 15.73,12.02 16.25,10.31 14.82,9.23 16.61,9.19" fill="#fff"/>'),
+        // Pas de drapeau pour l'arabe (langue de plusieurs pays) : pastille neutre avec la lettre « ع ».
+        'ar' => $svg('<rect width="30" height="20" rx="2" fill="#0b6b4f"/><text x="15" y="15.5" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" font-family="Arial, sans-serif">ع</text>'),
         default => '',
     };
 }
@@ -360,11 +373,12 @@ function localize_public_config(array $config, string $lang): array
 }
 
 // Langues proposées par le site (page d'accueil : « site » ; page imprimable : « print »), avec leur nom dans leur langue et leur sens d'écriture.
-function public_list(): array
+function public_list(string $lang = 'fr'): array
 {
     $out = [];
     foreach (SCOPES as $scope) {
-        $out[$scope] = array_map(static fn (string $c): array => ['code' => $c, 'name' => ALL[$c][0], 'dir' => ALL[$c][2]], enabled($scope));
+        // « label » : nom de la langue dans la langue du site (info-bulle) ; « flag » : drapeau en SVG (pastille neutre pour l'arabe).
+        $out[$scope] = array_map(static fn (string $c): array => ['code' => $c, 'name' => ALL[$c][0], 'dir' => ALL[$c][2], 'label' => NAMES[$lang][$c] ?? ALL[$c][0], 'flag' => flag_svg($c)], enabled($scope));
     }
     return $out;
 }
