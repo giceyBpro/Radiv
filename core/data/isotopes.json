@@ -13,7 +13,7 @@
     "period_hours": 16,
     "reference": "Carlier T. Recommandations pratiques concernant la sortie des patients après traitement du cancer différencié de la thyroïde à l'131I. Radioprotection 2004;39:481-92 ; DOI : 10.1051/radiopro:2004012",
     "remark": "période retenue : celle de la thyroïde",
-    "situation": "Néoplasie oligométastatique"
+    "situation": "Néoplasie"
   },
   {
     "api_code": "iode131_25_fixation",
@@ -21,7 +21,7 @@
     "period_hours": 16,
     "reference": "Carlier T. Recommandations pratiques concernant la sortie des patients après traitement du cancer différencié de la thyroïde à l'131I. Radioprotection 2004;39:481-92 ; DOI : 10.1051/radiopro:2004012",
     "remark": "période retenue : celle de la thyroïde",
-    "situation": "Néoplasie multimétastatique"
+    "situation": "Néoplasie"
   },
   {
     "api_code": "iode131_benin",

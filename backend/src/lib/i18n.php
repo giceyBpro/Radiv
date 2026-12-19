@@ -235,7 +235,7 @@ function localize_condition(string $fr, string $lang): string
     if (preg_match('/^(.*?)\{h1\}(.*?)\{d1\}(.*?)\{h2\}(.*?)\{limit\}(.*)$/su', $tpl, $t) !== 1) return $fr;
     [$lead, $hs, $ds, $hs2, $tail] = [$t[1], $t[2], $t[3], $t[4], $t[5]];
     // « m + » : l'unité de distance (avec les mots qui la suivent, ex. « m mesafede » en turc) puis le séparateur « + » ; « h à 1 m · limite de dose : » répète l'unité.
-    if (preg_match('/^(.*?)(\s*\+\s*)$/su', $ds, $u) !== 1 || !str_starts_with($hs2, $hs . '1' . $u[1])) return $fr;
+    if (preg_match('/^(.*?)(\s*\+\s*[\x{2066}-\x{2069}]*)$/su', $ds, $u) !== 1 || !str_starts_with($hs2, $hs . '1' . $u[1])) return $fr;
     [$unit, $sep] = [$u[1], $u[2]];
     $between = substr($hs2, strlen($hs . '1' . $unit));
     if (preg_match('/^Exposition : (.+) · limite de dose : ([0-9.,]+) mSv(.*)$/su', $fr, $m) !== 1) return $fr;
