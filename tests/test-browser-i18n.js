@@ -20,6 +20,7 @@ const t = (n, c, d = '') => { if (c) { pass += 1; console.log(`OK    ${n}`); } e
   t('liste des traitements en anglais (libellé RadIV traduit)', (await page.$$eval('#isotope option', (o) => o.map((x) => x.textContent))).includes('Lutetium-177 · PSMA (RLT)'));
   t('drapeaux FR / EN / DE en haut à droite, avec liens', await page.$$eval('.lang-switch a', (a) => a.map((x) => new URL(x.href).pathname).join()) === '/,/en/,/de/' && (await page.locator('.lang-switch').boundingBox()).x > 500);
   t('avertissement d\'application affiché (langue autre que le français)', await page.locator('#countryNote').isVisible());
+  t('avant le calcul : ni le bouton de version imprimable ni les boutons de langue ne sont affichés', !(await page.isVisible('#printBtn')) && !(await page.isVisible('#printLangs')));
   await page.selectOption('#isotope', 'psma_177lu'); await page.fill('#doseRate', '60'); await page.fill('#patientSize', '175');
   await page.click('#calculateBtn');
   await page.waitForSelector('#resultsBody tr', { timeout: 8000 });
@@ -27,7 +28,7 @@ const t = (n, c, d = '') => { if (c) { pass += 1; console.log(`OK    ${n}`); } e
   t('résultat : situations et conditions en anglais, décimales à l\'anglaise', rows.some((r) => /partner over 60/.test(r) && /0\.3 m \(night\)/.test(r) && /dose limit: 15 mSv/.test(r)), rows[0]);
   t('en-tête et période effective en anglais', /restriction duration/i.test(await page.innerText('#durationHead')) && /Effective half-life used, in days: \d/.test(await page.innerText('#effectiveDaysText')));
   // Page imprimable : ouverte depuis le calculateur anglais ; seuls les textes destinés au patient changent de langue, le contexte reste en anglais
-  t('calculateur anglais : boutons des autres langues d\'impression à côté de « version imprimable » (sans EN)', await page.isVisible('#printLangs') && (await page.$$eval('#printLangBtns button', (b) => b.map((x) => x.textContent).join())) === 'FR,DE,ES,AR');
+  t('calculateur anglais : boutons des autres langues d\'impression à côté de « version imprimable » (sans EN)', await page.isVisible('#printLangs') && await page.isVisible('#printBtn') && (await page.locator('#printBtn').evaluate((b) => b.nextElementSibling.id)) === 'printLangs' && (await page.$$eval('#printLangBtns button', (b) => b.map((x) => x.textContent).join())) === 'FR,DE,ES,AR');
   const [print] = await Promise.all([ctx.waitForEvent('page'), page.click('#printBtn')]);
   await print.waitForSelector('#printLang option', { state: 'attached', timeout: 8000 });
   await print.waitForFunction(() => document.getElementById('resultRows').children.length > 3, null, { timeout: 8000 });
