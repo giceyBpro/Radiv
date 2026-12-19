@@ -122,7 +122,7 @@ try {
 
     if ($method === 'GET' && $path === '/api/public-config') {
         $lang = I18n\requested($_GET['lang'] ?? null);
-        Http\send_json(200, I18n\localize_public_config(Frontend\public_config(), $lang ?? 'fr') + ['languages' => I18n\public_list()]);
+        Http\send_json(200, I18n\localize_public_config(Frontend\public_config(), $lang ?? 'fr') + ['languages' => I18n\public_list($lang ?? 'fr')]);
         exit;
     }
 
