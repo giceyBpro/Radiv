@@ -9,7 +9,7 @@ const BODY = { isotope_code: 'iode131_25_fixation', dose_rate: 100, patient_size
 (async () => {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-'));
   const router = path.join(data, 'router.php');
-  fs.writeFileSync(router, `<?php $p = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH); if (in_array($p, ['/', '/en', '/en/', '/de/', '/es/', '/ar/', '/fr/', '/sitemap.xml'], true) || str_starts_with($p, '/api/')) { putenv('RADIV_BACKEND=${ROOT}/backend'); require '${ROOT}/public/api/index.php'; return true; } return false;`);
+  fs.writeFileSync(router, `<?php $p = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH); if (in_array($p, ['/', '/calculateur', '/en', '/en/', '/de/', '/es/', '/ar/', '/fr/', '/sitemap.xml'], true) || str_starts_with($p, '/api/')) { putenv('RADIV_BACKEND=${ROOT}/backend'); require '${ROOT}/public/api/index.php'; return true; } return false;`);
   const srv = spawn('php', ['-S', `127.0.0.1:${PORT}`, '-t', path.join(ROOT, 'public'), router], { env: { ...process.env, DATA_DIR: data, SITE_PUBLIC_URL: BASE }, stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 1200));
   const varDir = path.join(data, 'var'); fs.mkdirSync(varDir, { recursive: true });
@@ -17,7 +17,7 @@ const BODY = { isotope_code: 'iode131_25_fixation', dose_rate: 100, patient_size
   // 1. Rien d'actif par défaut : tout reste en français, aucune langue ne fuit
   let res = await fetch(`${BASE}/en/`);
   t('langue désactivée : /en/ répond 404', res.status === 404);
-  let fr = await (await fetch(`${BASE}/`)).text();
+  let fr = await (await fetch(`${BASE}/calculateur`)).text();
   t('une seule langue active : aucun sélecteur de drapeaux ni hreflang', !/lang-switch"|hreflang/.test(fr.replace(/\.lang-switch[^{]*\{/g, '')) && /<html lang="fr">/.test(fr));
   const frCalc = await post(BODY);
   t('API sans « lang » : réponse du moteur inchangée (aucun champ « lang »)', frCalc.ok === true && !('lang' in frCalc) && frCalc.rows[0].label.startsWith('Proximité'));
@@ -30,16 +30,18 @@ const BODY = { isotope_code: 'iode131_25_fixation', dose_rate: 100, patient_size
   // 2. Activation : calculateur en anglais seulement, impression en anglais et allemand
   fs.writeFileSync(path.join(varDir, 'languages.json'), JSON.stringify({ en: { site: true, print: true }, de: { site: false, print: true } }));
   res = await fetch(`${BASE}/en/`); const en = await res.text();
-  t('/en/ : 200, <html lang="en">, canonique /en/ et hreflang', res.status === 200 && /<html lang="en">/.test(en) && en.includes(`<link rel="canonical" href="${BASE}/en/" />`) && en.includes(`hreflang="fr" href="${BASE}/"`) && en.includes(`hreflang="en" href="${BASE}/en/"`) && /hreflang="x-default"/.test(en));
+  t('/en/ : 200, <html lang="en">, canonique /en/ et hreflang', res.status === 200 && /<html lang="en">/.test(en) && en.includes(`<link rel="canonical" href="${BASE}/en/" />`) && en.includes(`hreflang="fr" href="${BASE}/calculateur"`) && en.includes(`hreflang="en" href="${BASE}/en/"`) && /hreflang="x-default"/.test(en));
   t('/de/ : 404 (calculateur désactivé pour cette langue)', (await fetch(`${BASE}/de/`)).status === 404);
   const text = en.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ');
   t('/en/ : titre, H1, formulaire et avertissement traduits', /<title>Radiation protection instructions after targeted radionuclide therapy \(TRT\)/.test(en) && /Duration of contact restrictions after targeted radionuclide therapy/.test(en) && /Calculate restriction durations/.test(text) && /Warning: only external exposure/.test(text) && /placeholder="empty"/.test(en));
   t('/en/ : plus aucun libellé français du formulaire', !/Calculer les durées|Débit de dose relevé|Taille du patient|Période effective|Informations indispensables|Mentions légales/.test(text), (text.match(/Calculer les durées|Débit de dose relevé|Taille du patient|Période effective|Informations indispensables|Mentions légales/) || [''])[0]);
-  t('/en/ : sélecteur de drapeaux (FR, EN), langue courante marquée', /<nav class="lang-switch no-print"/.test(en) && /href="\/" hreflang="fr"/.test(en) && /href="\/en\/" hreflang="en"[^>]*aria-current="true"/.test(en) && !/href="\/de\/"/.test(en));
+  t('/en/ : sélecteur de drapeaux (FR, EN), langue courante marquée', /<nav class="lang-switch no-print"/.test(en) && /href="\/calculateur" hreflang="fr"/.test(en) && /href="\/en\/" hreflang="en"[^>]*aria-current="true"/.test(en) && !/href="\/de\/"/.test(en));
   t('/en/ : adresses relatives de la page rendues absolues (config.js, app.js, feuille de style) et textes injectés', /src="\/config\.js"/.test(en) && /src="\/app\.js/.test(en) && /href="\/vendor\/fonts\.css"/.test(en) && /window\.RADIV_I18N=\{/.test(en));
   t('/en/ : note d\'application de la méthode française présente (cachée en français par le script)', /id="countryNote" hidden>Calculation based on|id="countryNote" hidden>The calculation is based on the French/.test(en));
-  fr = await (await fetch(`${BASE}/`)).text();
-  t('accueil français : hreflang vers /en/ et sélecteur', fr.includes(`hreflang="en" href="${BASE}/en/"`) && /href="\/en\/" hreflang="en"/.test(fr) && /<html lang="fr">/.test(fr) && !/RADIV_I18N/.test(fr));
+  fr = await (await fetch(`${BASE}/calculateur`)).text();
+  t('calculateur français : hreflang vers /en/ et sélecteur', fr.includes(`hreflang="en" href="${BASE}/en/"`) && /href="\/en\/" hreflang="en"/.test(fr) && /<html lang="fr">/.test(fr) && !/RADIV_I18N/.test(fr));
+  const garde = await (await fetch(`${BASE}/`)).text();
+  t('page de garde : lien vers le calculateur dans chaque langue active', /href="\/en\/" hreflang="en"[^>]*>.*English/.test(garde) && !/href="\/de\/"/.test(garde));
   const sm = await (await fetch(`${BASE}/sitemap.xml`)).text();
   t('plan du site : /en/ avec liens hreflang', sm.includes(`<loc>${BASE}/en/</loc>`) && /xhtml:link rel="alternate" hreflang="fr"/.test(sm) && !sm.includes('/de/'));
 
@@ -78,7 +80,7 @@ const BODY = { isotope_code: 'iode131_25_fixation', dose_rate: 100, patient_size
   t('langue d\'impression seule : /es/ répond 404 même si « site » est demandé', (await fetch(`${BASE}/es/`)).status === 404 && (await fetch(`${BASE}/ar/`)).status === 404);
   const pc5 = await (await fetch(`${BASE}/api/public-config`)).json();
   t('public-config : es et ar seulement pour l\'impression, jamais pour le calculateur ; langue non activée absente', JSON.stringify(pc5.languages.site.map((l) => l.code)) === '["fr","en"]' && JSON.stringify(pc5.languages.print.map((l) => l.code)) === '["fr","en","es","tr","ar"]' && pc5.languages.print.find((l) => l.code === 'ar').dir === 'rtl' && pc5.languages.print.find((l) => l.code === 'es').name === 'Español');
-  const fr5 = await (await fetch(`${BASE}/`)).text();
+  const fr5 = await (await fetch(`${BASE}/calculateur`)).text();
   t('accueil : aucun drapeau ni hreflang pour une langue d\'impression seule', !/hreflang="(es|ar|tr)"|href="\/(es|ar)\/"/.test(fr5));
   const sm5 = await (await fetch(`${BASE}/sitemap.xml`)).text();
   t('plan du site : aucune adresse /es/ ni /ar/', !/\/(es|ar|tr)\//.test(sm5));

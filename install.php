@@ -896,6 +896,9 @@ function htaccess_blocks($siteUrl, $backendUrlPath)
     // Page « Patient » (informations pour les patients et l'entourage) et ses fiches (/patient/<produit>) : servies par l'API PHP comme l'accueil.
     $info = '# /patient (pages d\'information par l\'API PHP) v1';
     $blocks[$info] = $info . "\nRewriteEngine On\nRewriteRule ^patient(\\.html|/.*)?$ api/index.php [L]\n";
+    // Calculateur en français (/calculateur) : la page de garde occupe l'accueil. Tant que cette règle manque, le calculateur reste à l'adresse /.
+    $calc = '# /calculateur (calculateur par l\'API PHP) v1';
+    $blocks[$calc] = $calc . "\nRewriteEngine On\nRewriteRule ^calculateur/?$ api/index.php [L]\n";
     // Calculateur dans les autres langues (/en/, /de/) : servi par l'API PHP comme l'accueil (404 tant que la langue n'est pas activée dans /auth).
     $langs = '# /langues (calculateur traduit par l\'API PHP) v1';
     $blocks[$langs] = $langs . "\nRewriteEngine On\nRewriteRule ^(en|de)/?$ api/index.php [L]\n";

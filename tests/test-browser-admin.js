@@ -105,19 +105,19 @@ for (let i = 0; i < 60; i += 1) addRow(NOW - 600e3 - i * 1000, full(`4.4.4.${i}`
 
   console.log('\n— Page d\'attente de l\'accueil (pas de calculateur qui apparaît puis disparaît)');
   { await page.route('**/api/config', async (route) => { await new Promise((ok) => setTimeout(ok, 1500)); await route.continue(); });
-    await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${BASE}/calculateur`, { waitUntil: 'domcontentloaded' });
     t('pendant la vérification: seul l\'avis de maintenance est visible, calculateur masqué', await page.locator('#maintenanceNotice').isVisible() && !(await page.locator('#calculateBtn').isVisible()) && !(await page.locator('#doseRate').isVisible()));
     await page.waitForSelector('#maintenanceNotice', { state: 'detached', timeout: 10000 });
     t('site en service: l\'avis disparaît, le calculateur s\'affiche', await page.locator('#calculateBtn').isVisible());
     await page.unroute('**/api/config');
     await page.route('**/api/config', (route) => route.abort());
-    await page.goto(`${BASE}/`);
+    await page.goto(`${BASE}/calculateur`);
     await page.waitForTimeout(1500);
     t('API injoignable: l\'avis de maintenance reste affiché', await page.locator('#maintenanceNotice').isVisible() && !(await page.locator('#calculateBtn').isVisible()));
     await page.unroute('**/api/config'); }
 
   console.log('\n— Page d\'accueil: champs affichés d\'après la saisie annoncée par le serveur (isotope_inputs)');
-  { await page.goto(`${BASE}/`);
+  { await page.goto(`${BASE}/calculateur`);
     await page.waitForSelector('#calculateBtn', { state: 'visible', timeout: 15000 });
     t('pied de page: version du moteur affichée discrètement', /^Moteur de calcul v\d+\.\d+\.\d+$/.test((await page.locator('#coreVersionRow').innerText()).trim()) && await page.locator('#coreVersionRow').isVisible());
     await page.selectOption('#isotope', 'iode131_benin');
@@ -142,7 +142,7 @@ for (let i = 0; i < 60; i += 1) addRow(NOW - 600e3 - i * 1000, full(`4.4.4.${i}`
       cfg.isotope_inputs.essai_benin = { dose_rate: 'ignored', benign_activity_mbq: 'required', benign_fixation_pct: 'required', user_period_days: 'optional' };
       await route.fulfill({ response: res, json: cfg });
     });
-    await page.goto(`${BASE}/`);
+    await page.goto(`${BASE}/calculateur`);
     await page.waitForSelector('#calculateBtn', { state: 'visible', timeout: 15000 });
     await page.selectOption('#isotope', 'essai_benin');
     t('isotope ajouté (profil iode bénin): lignes activité/fixation affichées, champs requis signalés', await page.locator('#benignInlineBlock').isVisible() && await page.locator('#benignActivityMbq').evaluate((el) => el.classList.contains('required-field')));
@@ -155,7 +155,7 @@ for (let i = 0; i < 60; i += 1) addRow(NOW - 600e3 - i * 1000, full(`4.4.4.${i}`
       body.rows.splice(body.rows.length - 1, 0, extraRow); body.recommendations_days.voisin_palier = 12;
       await route.fulfill({ response: res, json: body });
     });
-    await page.goto(`${BASE}/`);
+    await page.goto(`${BASE}/calculateur`);
     await page.waitForSelector('#calculateBtn', { state: 'visible', timeout: 15000 });
     await page.selectOption('#isotope', 'radium223'); await page.fill('#doseRate', '100'); await page.fill('#patientSize', '170');
     await page.click('#calculateBtn');
@@ -165,7 +165,7 @@ for (let i = 0; i < 60; i += 1) addRow(NOW - 600e3 - i * 1000, full(`4.4.4.${i}`
     await page.unroute('**/api/calculate');
     // version imprimable: lignes générées d'après result.rows
     const payload = { generated_at: new Date().toISOString(), form: { isotope_label: 'Radium-223' }, result: { ok: true, selected: { label: 'Radium-223' }, effective_days: 11.43, effective_hours: 274.32, rows: [{ audience_code: 'collegues_travail', label: 'Présence auprès de collègues de travail', value: 38 }, extraRow] } };
-    await page.goto(`${BASE}/`);
+    await page.goto(`${BASE}/calculateur`);
     await page.evaluate((p) => { localStorage.setItem('radioprotection_print_payload', JSON.stringify(p)); }, payload);
     await page.goto(`${BASE}/print`);
     t('version imprimable: ligne du nouveau scénario', /voisin de palier/.test(await page.locator('#resultRows').innerText()));
@@ -204,7 +204,7 @@ for (let i = 0; i < 60; i += 1) addRow(NOW - 600e3 - i * 1000, full(`4.4.4.${i}`
   console.log('\n— Maintenance (avis affiché dans le navigateur)');
   { const mf = path.join(WWW, 'backend/data/var/maintenance.json');
     fs.writeFileSync(mf, JSON.stringify({ mode: 'site', since: '2026-01-01T00:00:00Z', by: 'test' })); fs.chmodSync(mf, 0o666);
-    await page.goto(`${BASE}/`);
+    await page.goto(`${BASE}/calculateur`);
     t('accueil servi par PHP: avis de maintenance et lien vers l\'outil de la SFMN', /Site en maintenance/.test(await body()) && (await page.locator('a[href*="acoramen.net"]').count()) === 1 && (await page.locator('#doseRate').count()) === 0);
     // Page statique SANS la garde de maintenance de l'accueil (copie dont la garde est retirée) : c'est app.js qui injecte l'avis.
     fs.writeFileSync(path.join(WWW, 'accueil-sans-garde.html'), fs.readFileSync(path.join(WWW, 'index.html'), 'utf8').replace(/<!--MAINTENANCE-GATE-->[\s\S]*?<!--\/MAINTENANCE-GATE-->\s*/g, ''));
@@ -218,7 +218,7 @@ for (let i = 0; i < 60; i += 1) addRow(NOW - 600e3 - i * 1000, full(`4.4.4.${i}`
     fs.unlinkSync(path.join(WWW, 'accueil-statique.html'));
     fs.unlinkSync(mf);
     fs.unlinkSync(path.join(WWW, 'accueil-sans-garde.html'));
-    await page.goto(`${BASE}/`); await page.waitForTimeout(1500);
+    await page.goto(`${BASE}/calculateur`); await page.waitForTimeout(1500);
     t('maintenance levée: plus d\'avis, calculateur visible', (await page.locator('[role="alert"]').count()) === 0 && await page.locator('#calculateBtn').isVisible()); }
 
   console.log('\n— Déconnexion');

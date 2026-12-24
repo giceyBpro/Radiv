@@ -9,7 +9,7 @@ const t = (n, c, d = '') => { if (c) { pass += 1; console.log(`OK    ${n}`); } e
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-br-')); fs.mkdirSync(path.join(data, 'var'));
   fs.writeFileSync(path.join(data, 'var/languages.json'), JSON.stringify({ en: { site: true, print: true }, de: { site: true, print: true }, es: { site: false, print: true }, ar: { site: false, print: true } }));
   const router = path.join(data, 'router.php');
-  fs.writeFileSync(router, `<?php $p = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH); if ($p === '/print') { readfile('${ROOT}/public/print.html'); return true; } if (in_array($p, ['/', '/en/', '/de/', '/sitemap.xml'], true) || str_starts_with($p, '/api/')) { putenv('RADIV_BACKEND=${ROOT}/backend'); require '${ROOT}/public/api/index.php'; return true; } return false;`);
+  fs.writeFileSync(router, `<?php $p = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH); if ($p === '/print') { readfile('${ROOT}/public/print.html'); return true; } if (in_array($p, ['/', '/calculateur', '/en/', '/de/', '/sitemap.xml'], true) || str_starts_with($p, '/api/')) { putenv('RADIV_BACKEND=${ROOT}/backend'); require '${ROOT}/public/api/index.php'; return true; } return false;`);
   const php = spawn('php', ['-S', `127.0.0.1:${PORT}`, '-t', path.join(ROOT, 'public'), router], { env: { ...process.env, DATA_DIR: data, SITE_PUBLIC_URL: BASE }, stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 1200));
   const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
@@ -18,7 +18,7 @@ const t = (n, c, d = '') => { if (c) { pass += 1; console.log(`OK    ${n}`); } e
   await page.goto(`${BASE}/en/`);
   await page.waitForFunction(() => document.querySelectorAll('#isotope option').length > 3, null, { timeout: 8000 });
   t('liste des traitements en anglais (libellé RadIV traduit)', (await page.$$eval('#isotope option', (o) => o.map((x) => x.textContent))).includes('Lutetium-177 · PSMA (RLT)'));
-  t('drapeaux FR / EN / DE en haut à droite, avec liens', await page.$$eval('.lang-switch a', (a) => a.map((x) => new URL(x.href).pathname).join()) === '/,/en/,/de/' && (await page.locator('.lang-switch').boundingBox()).x > 500);
+  t('drapeaux FR / EN / DE en haut à droite, avec liens', await page.$$eval('.lang-switch a', (a) => a.map((x) => new URL(x.href).pathname).join()) === '/calculateur,/en/,/de/' && (await page.locator('.lang-switch').boundingBox()).x > 500);
   t('avertissement d\'application affiché (langue autre que le français)', await page.locator('#countryNote').isVisible());
   t('avant le calcul : ni le bouton de version imprimable ni les boutons de langue ne sont affichés', !(await page.isVisible('#printBtn')) && !(await page.isVisible('#printLangs')));
   await page.selectOption('#isotope', 'psma_177lu'); await page.fill('#doseRate', '60'); await page.fill('#patientSize', '175');

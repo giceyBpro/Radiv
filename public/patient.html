@@ -24,15 +24,6 @@
     a:focus-visible { outline:3px solid #1637b8; outline-offset:2px; border-radius:2px; }
     .links { margin-bottom:14px; font-size:.95rem; }
     .notice { margin:0 0 18px; padding:12px 14px; border-radius:10px; background:#fff4d6; border:1px solid #e6c36a; font-size:.95rem; }
-    .choix { margin:22px 0; padding:18px 22px 20px; border:2px solid #1637b8; border-radius:14px; background:#f2f6ff; }
-    .choix h2 { margin:0 0 6px; padding:0; border:0; font-size:1.3rem; }
-    .choix p { margin:0 0 12px; }
-    ul.fiches { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; }
-    ul.fiches li { margin:0; }
-    ul.fiches a.carte { display:block; height:100%; box-sizing:border-box; padding:14px 16px; border:1px solid #9db4e8; border-radius:12px; background:#fff; color:#10223f; text-decoration:none; min-height:64px; }
-    ul.fiches a.carte strong { display:block; font-size:1.05rem; color:#1637b8; }
-    ul.fiches a.carte small { display:block; margin-top:4px; color:#444; font-size:.88rem; }
-    ul.fiches a.carte:hover { background:#eaf1ff; border-color:#1637b8; }
     main.page { counter-reset: bloc; }
     .bloc { background:#f6f9fc; border:1px solid #d6e2ee; border-left:6px solid #1637b8; border-radius:12px; padding:16px 22px 18px; margin:26px 0; }
     .bloc h2 { counter-increment: bloc; border:0; padding:0; margin:0 0 12px; display:flex; align-items:center; gap:12px; font-size:1.2rem; line-height:1.3; }
@@ -48,13 +39,11 @@
 </head>
 <body>
   <main class="page">
-    <div class="links"><a href="/">← Accueil (calculateur pour les professionnels de santé)</a></div>
+    <div class="links"><a href="/patient">← Toutes les fiches</a></div>
     <p class="notice"><strong>Pour les patients et leurs proches.</strong> Le calculateur de ce site est destiné aux <strong>professionnels de santé</strong>. Les informations de cette page sont <strong>générales</strong> : ce sont toujours les <strong>consignes données par votre équipe</strong> de médecine nucléaire qui doivent être appliquées.</p>
     <h1>Après une radiothérapie interne vectorisée (RIV) : informations pour le patient et l'entourage</h1>
 
     <p>Cette page propose des informations générales pour mieux comprendre les consignes de radioprotection qui vous ont été remises, ou qui vont vous l'être, après un traitement par radiothérapie interne. Elle ne remplace pas les explications de votre équipe, à qui vous pouvez poser toutes vos questions.</p>
-
-    <!--FICHES-->
 
     <section class="bloc">
       <h2>En bref : après un traitement par radiothérapie interne</h2>
@@ -88,7 +77,7 @@
     <section class="bloc">
       <h2>Qui détermine ces consignes ?</h2>
       <figure class="illus"><a href="/img/qui-determine-les-consignes.webp" target="_blank" rel="noopener"><img src="/img/qui-determine-les-consignes.webp" width="1448" height="1086" alt="Schéma : les consignes sont déterminées par l'équipe de médecine nucléaire à partir du radiopharmaceutique administré (I-131, Lu-177, Ra-223, Y-90, Ho-166), du débit de dose mesuré à un mètre et de la situation de la personne exposée (conjoint, enfant, femme enceinte, collègue)." loading="lazy" decoding="async"></a></figure>
-      <p>C'est l'équipe de médecine nucléaire qui suit le patient. Elle part du radiopharmaceutique administré et du débit de dose mesuré à un mètre à la sortie du patient, puis donne des consignes adaptées à sa situation. Les professionnels de santé disposent pour cela d'un calculateur : <a href="/">accéder au calculateur</a>.</p>
+      <p>C'est l'équipe de médecine nucléaire qui suit le patient. Elle part du radiopharmaceutique administré et du débit de dose mesuré à un mètre à la sortie du patient, puis donne des consignes adaptées à sa situation. Les professionnels de santé disposent pour cela d'un calculateur : <a href="/calculateur">accéder au calculateur</a>.</p>
     </section>
     <section class="bloc">
       <h2>D'où viennent les calculs ?</h2>
@@ -99,7 +88,7 @@
       <p>Les durées calculées ici ne concernent que l'<strong>exposition externe</strong> : le rayonnement émis par le corps du patient, qui diminue avec la distance et le temps. Elles ne couvrent pas la <strong>contamination</strong>, c'est-à-dire le contact avec des traces de produit radioactif éliminées par l'organisme (urine, salive, sueur, selles, vomissements), qui peuvent se retrouver sur la peau, le linge, les sanitaires ou les objets partagés. Selon le radiopharmaceutique, ce risque existe pendant une durée différente de celle de la restriction de contact. Il se maîtrise par des gestes d'hygiène que l'équipe de médecine nucléaire précise à chaque patient (par exemple se laver soigneusement les mains ou ne pas partager les couverts au cours du repas). Suivez ces consignes en plus de la durée de restriction : elles ne s'y substituent pas.</p>
     </section>
 
-    <p class="pro"><strong>Vous êtes professionnel de santé ?</strong> Le <a href="/">calculateur de durée de restriction</a> est sur la page d'accueil.</p>
+    <p class="pro"><strong>Vous êtes professionnel de santé ?</strong> <a href="/calculateur">Ouvrir le calculateur de durée de restriction</a>.</p>
 
     <p class="small">Les informations de ce site sont <strong>générales et indicatives</strong> : l'équipe de médecine nucléaire peut donner des consignes différentes, adaptées à la situation particulière de chaque patient, et <strong>ce sont toujours les consignes données par l'équipe qui doivent être appliquées</strong>. En cas de doute, contactez-la. <a href="/legal">Mentions légales</a></p>
   </main>

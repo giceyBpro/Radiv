@@ -1,7 +1,7 @@
-# Pages publiques : accueil, /patient (informations pour les patients et l'entourage) et mentions légales (les autres pages sont en « noindex »).
+# Pages publiques : accueil, /calculateur, /patient (fiches pour les patients et leurs proches) et mentions légales (les autres pages sont en « noindex »).
 User-agent: *
 Allow: /
-# L'API n'est pas destinée aux moteurs de recherche ; la configuration lue par la page d'accueil reste accessible (affichage de la page),
+# L'API n'est pas destinée aux moteurs de recherche ; la configuration lue par le calculateur reste accessible (affichage de la page),
 # y compris avec « ?lang=en » : pas de « $ » en fin de règle, il exclurait les adresses avec paramètre.
 Allow: /api/config
 Allow: /api/public-config

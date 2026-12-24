@@ -37,6 +37,7 @@ require __DIR__ . '/lib/google.php';
 require __DIR__ . '/lib/admin_login.php';
 require __DIR__ . '/lib/admin_security.php';
 require __DIR__ . '/lib/fiches.php';
+require __DIR__ . '/lib/accueil.php';
 require __DIR__ . '/lib/admin_fiches.php';
 require __DIR__ . '/lib/contact_archive.php';
 require __DIR__ . '/lib/admin_messages.php';
@@ -96,10 +97,10 @@ if ($method === 'GET' && !str_starts_with($path, '/auth') && ($path === '/api/co
 }
 
 try {
-    // Maintenance (pilotée depuis /auth) : l'accueil n'affiche que l'avis de maintenance ; en maintenance complète, l'API de
+    // Maintenance (pilotée depuis /auth) : la page de garde et le calculateur n'affichent que l'avis de maintenance ; en maintenance complète, l'API de
     // calcul répond aussi 503. Le formulaire de contact, /auth, /health et la configuration en lecture seule restent disponibles.
     if (Maintenance\mode() !== 'off') {
-        if (($method === 'GET' || $method === 'HEAD') && Seo\page_for_path($path) === '/') {
+        if (($method === 'GET' || $method === 'HEAD') && in_array(Seo\page_for_path($path), ['/', '/calculateur'], true)) {
             Maintenance\send_page($method === 'HEAD');
             exit;
         }
