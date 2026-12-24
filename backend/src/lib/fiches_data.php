@@ -4,7 +4,7 @@
 //   slug, title (titre de page), h1, description (meta), lead (introduction), blocks (liste de sections), faq (questions fréquentes),
 //   updated (AAAA-MM-JJ : dernière modification du TEXTE, à changer avec lui ; affichée en bas de la fiche, à renseigner avant publication),
 //   review (points à vérifier : affichés uniquement dans l'aperçu de l'administration, jamais sur le site public), status ('draft').
-// Un bloc = ['h' => titre, 'level' => 2|3, 'p' => [paragraphes HTML simples], 'ul' => [puces HTML simples]].
+// Un bloc = ['h' => titre, 'level' => 2|3, 'p' => [paragraphes HTML simples], 'ul' => [puces HTML simples], 'img' => illustration facultative (voir IMAGES dans fiches.php)].
 // Les textes sont rédigés sans durée chiffrée : la durée de restriction est donnée par l'équipe de médecine nucléaire (calcul du moteur).
 declare(strict_types=1);
 
@@ -25,15 +25,15 @@ return [
             ['h' => "Pourquoi un traitement par iode 131 ?", 'level' => 2, 'p' => [
                 "L'hyperthyroïdie est un fonctionnement trop actif de la thyroïde (maladie de Basedow, nodule « toxique », goitre multinodulaire toxique). L'iode 131 réduit l'activité de la glande : le rayonnement agit sur une très courte distance autour du produit, ce qui épargne en grande partie les organes voisins. Il est proposé notamment lorsque les médicaments ne suffisent pas ou ne peuvent pas être poursuivis.",
             ]],
-            ['h' => "Comment se passe le traitement ?", 'level' => 2, 'p' => [
+            ['h' => "Comment se passe le traitement ?", 'level' => 2, 'img' => 'iode-131-hyperthyroidie-deroulement', 'p' => [
                 "Le traitement consiste le plus souvent en <strong>une prise unique par la bouche</strong> (gélule). Selon l'activité administrée et l'organisation du service, il se fait le plus souvent <strong>sans nuit d'hospitalisation</strong> : vous rentrez chez vous le jour même avec des consignes précises.",
                 "L'effet est <strong>progressif</strong> : il n'apparaît qu'au bout de plusieurs semaines, avec un suivi par prises de sang. Si l'hyperthyroïdie persiste, le traitement peut être renouvelé plusieurs mois plus tard. Après le traitement, la thyroïde peut devenir insuffisante ; un traitement par hormone thyroïdienne est alors prescrit, ce qui est fréquent et bien maîtrisé.",
             ]],
-            ['h' => "Avant le traitement", 'level' => 3, 'p' => [
+            ['h' => "Avant le traitement", 'level' => 3, 'img' => 'iode-131-avant-traitement', 'p' => [
                 "Dans certains cas, l'équipe vous indique que certains médicaments (notamment les antithyroïdiens) doivent être arrêtés quelque temps avant la prise. Elle peut aussi, selon votre situation, vous demander de suivre un <strong>régime pauvre en iode</strong>.",
                 "<strong>Examens avec produit de contraste iodé</strong> : ne réalisez pas d'examen avec injection de produit de contraste iodé (certains scanners, par exemple) avant le traitement, sans en avoir parlé à l'équipe : l'iode du produit de contraste empêche la thyroïde de fixer l'iode radioactif et réduit l'efficacité du traitement. Signalez aussi tout médicament ou produit contenant de l'iode.",
             ]],
-            ['h' => "Après la prise, à la maison", 'level' => 2, 'p' => [
+            ['h' => "Après la prise, à la maison", 'level' => 2, 'img' => 'iode-131-gestes-maison', 'p' => [
                 "Pendant les jours qui suivent, votre corps émet un faible rayonnement et élimine l'iode, surtout par les urines, mais aussi par la salive et la sueur. L'équipe de médecine nucléaire vous indique <strong>une durée de restriction de contact</strong>, adaptée à votre situation et à votre entourage (conjoint, enfants, femme enceinte, travail).",
             ], 'ul' => [
                 "garder de la distance avec les autres personnes, surtout les <strong>enfants</strong> et les <strong>femmes enceintes</strong> ;",
@@ -82,17 +82,17 @@ return [
         'description' => "Traitement d'un cancer différencié de la thyroïde par iode 131 après chirurgie : préparation, séjour en chambre protégée, consignes de radioprotection pour l'entourage et risque de contamination.",
         'lead' => "L'iode 131 (I-131) est un iode radioactif. La thyroïde est la seule glande à capter l'iode : le produit se fixe donc presque uniquement sur le tissu thyroïdien, ce qui permet de le détruire de façon ciblée. Cette page concerne le traitement du <strong>cancer de la thyroïde</strong>.",
         'blocks' => [
-            ['h' => "Pourquoi un traitement par iode 131 ?", 'level' => 2, 'p' => [
+            ['h' => "Pourquoi un traitement par iode 131 ?", 'level' => 2, 'img' => 'iode-131-cancer-thyroide-role', 'p' => [
                 "Après l'ablation de la thyroïde pour certains cancers différenciés (de souche folliculaire), l'iode 131 détruit le tissu thyroïdien qui peut rester, afin de <strong>diminuer le risque de récidive</strong> et de <strong>faciliter la surveillance ultérieure</strong>. Il permet aussi de rechercher, par une image réalisée quelques jours plus tard, d'éventuelles cellules thyroïdiennes ailleurs dans le corps. Dans certaines situations, il peut également être utilisé pour <strong>détruire ces cellules de la maladie lorsqu'elles sont présentes à distance de la thyroïde</strong>.",
             ]],
-            ['h' => "Préparation du traitement", 'level' => 2, 'p' => [
+            ['h' => "Préparation du traitement", 'level' => 2, 'img' => 'iode-131-avant-traitement', 'p' => [
                 "<strong>Suivez les préconisations de préparation fournies par l'équipe.</strong> Pour que la thyroïde (ou les cellules restantes) capte bien l'iode, elle doit être stimulée : pour cela, l'hormonothérapie peut être arrêtée quelque temps avant la prise, puis reprise après le traitement ; ou bien la stimulation est faite par des injections. Selon votre situation, l'équipe peut aussi vous demander de suivre un <strong>régime pauvre en iode</strong> pendant une période définie.",
                 "<strong>Examens avec produit de contraste iodé</strong> : ne réalisez pas d'examen avec injection de produit de contraste iodé (certains scanners, par exemple) avant le traitement, sans en avoir parlé à l'équipe : l'iode du produit de contraste empêche la thyroïde de fixer l'iode radioactif et réduit l'efficacité du traitement. Signalez aussi tout médicament ou produit contenant de l'iode.",
             ]],
-            ['h' => "Le séjour dans le service", 'level' => 2, 'p' => [
+            ['h' => "Le séjour dans le service", 'level' => 2, 'img' => 'iode-131-chambre-protegee', 'p' => [
                 "Le traitement consiste le plus souvent en <strong>une prise unique par la bouche</strong> (gélule). L'activité d'iode administrée est <strong>élevée</strong> : vous séjournez donc <strong>quelques heures ou quelques jours dans une chambre spécialement protégée</strong> du service de médecine nucléaire. Les visites sont limitées, et vous sortez lorsque le rayonnement mesuré est redescendu à un niveau permettant le retour à domicile.",
             ]],
-            ['h' => "Après le séjour, à la maison", 'level' => 2, 'p' => [
+            ['h' => "Après le séjour, à la maison", 'level' => 2, 'img' => 'iode-131-gestes-maison', 'p' => [
                 "Des consignes de radioprotection s'appliquent encore à la sortie. L'équipe de médecine nucléaire vous indique <strong>une durée de restriction de contact</strong>, qui dépend de la mesure effectuée avant votre départ et de votre situation familiale et professionnelle (conjoint, enfants, femme enceinte, travail).",
             ], 'ul' => [
                 "garder de la distance avec les autres personnes, surtout les <strong>enfants</strong> et les <strong>femmes enceintes</strong> ;",

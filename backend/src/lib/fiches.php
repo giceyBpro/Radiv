@@ -14,6 +14,15 @@ use Radiv\Contact;
 // Auteur des fiches et éditeur du site (voir les mentions légales).
 const AUTHOR = ['@type' => 'Person', 'name' => 'Jean Cyril Bourre', 'honorificPrefix' => 'Dr', 'jobTitle' => 'Médecin nucléaire'];
 
+// Illustrations des fiches (public/img/<nom>.webp, 1152 × 864) et leur texte alternatif.
+const IMAGES = [
+    'iode-131-hyperthyroidie-deroulement' => "Schéma du traitement d'une hyperthyroïdie : une gélule à avaler, un retour à la maison le plus souvent le jour même, puis un effet progressif. L'effet apparaît en plusieurs semaines, avec un suivi par prises de sang.",
+    'iode-131-cancer-thyroide-role' => "Schéma : après l'opération, l'iode 131 se fixe sur les cellules thyroïdiennes restantes, à la base du cou. Il sert à détruire le tissu thyroïdien restant, diminuer le risque de récidive et faciliter la surveillance.",
+    'iode-131-avant-traitement' => "Schéma : avant le traitement, parlez à l'équipe d'un examen avec produit de contraste iodé, de vos médicaments en cours, d'une grossesse ou d'un allaitement. Un régime pauvre en iode (sans poisson ni fruits de mer) est à suivre si l'équipe le demande. N'arrêtez aucun médicament sans l'avis de l'équipe.",
+    'iode-131-gestes-maison' => "Schéma des bons gestes à la maison : garder ses distances, surtout avec les enfants et les femmes enceintes, dormir séparément, limiter les contacts prolongés, boire régulièrement, bien se laver les mains, ne pas partager ses couverts. Suivez la durée indiquée par votre équipe de médecine nucléaire.",
+    'iode-131-chambre-protegee' => "Schéma du séjour en chambre protégée : le patient lit dans sa chambre, la soignante lui parle par interphone depuis le couloir. Une gélule à avaler, des visites limitées, une mesure avant la sortie. La sortie est possible quand le rayonnement a suffisamment diminué.",
+];
+
 // Date du texte d'une fiche (AAAA-MM-JJ), vide si absente ou invalide.
 function updated(array $fiche): string
 {
@@ -81,6 +90,11 @@ function body_html(array $fiche): string
     foreach ($fiche['blocks'] as $block) {
         $level = (int) ($block['level'] ?? 2) === 3 ? 3 : 2;
         $out .= "<h{$level}>" . esc((string) $block['h']) . "</h{$level}>\n";
+        $img = (string) ($block['img'] ?? '');
+        if (isset(IMAGES[$img])) {
+            $out .= '<figure class="illus"><a href="/img/' . $img . '.webp" target="_blank" rel="noopener"><img src="/img/' . $img . '.webp" width="1152" height="864" alt="' . esc(IMAGES[$img]) . '" loading="lazy" decoding="async"></a></figure>' . "
+";
+        }
         foreach ($block['p'] ?? [] as $p) $out .= '<p>' . $p . "</p>\n";
         if (!empty($block['ul'])) $out .= '<ul>' . implode('', array_map(static fn ($li) => '<li>' . $li . '</li>', $block['ul'])) . "</ul>\n";
     }
@@ -141,6 +155,7 @@ a{color:var(--link)}a:focus-visible{outline:3px solid #1637b8;outline-offset:2px
 .draft{background:#fff4d6;border:1px solid #e6c36a;border-radius:8px;padding:10px 14px;margin:0 0 16px}
 .review{background:#f3f6fb;border:1px solid #c4d6f2;border-radius:10px;padding:4px 16px 8px;margin-top:28px}
 .small{color:#555;font-size:.9rem;margin-top:22px}
+.illus{margin:14px 0;text-align:center}.illus img{max-width:100%;height:auto;border-radius:12px;border:1px solid #d9e0e6}
 .notice{background:#fff4d6;border:1px solid #e6c36a;border-radius:8px;padding:10px 14px}
 @media (max-width:560px){body{padding:10px}.page{padding:16px}}
 </style>
