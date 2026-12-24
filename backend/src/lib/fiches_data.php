@@ -141,24 +141,24 @@ return [
         'description' => "Traitement par lutétium 177 PSMA (Pluvicto) d'un cancer de la prostate métastatique : déroulement, effets à connaître, consignes de radioprotection pour l'entourage, contraception et lien vers le RCP.",
         'lead' => "Le lutétium 177 PSMA (nom commercial <strong>Pluvicto</strong>) est un médicament de radiothérapie interne utilisé dans certains cancers de la prostate. Il associe une molécule qui reconnaît une protéine présente à la surface des cellules du cancer de la prostate (le <strong>PSMA</strong>) à un atome radioactif, le <strong>lutétium 177</strong> : le rayonnement est ainsi délivré directement au contact des cellules visées.",
         'blocks' => [
-            ['h' => "Pour quelle situation ce traitement est-il proposé ?", 'level' => 2, 'p' => [
+            ['h' => "Pour quelle situation ce traitement est-il proposé ?", 'level' => 2, 'img' => 'lutetium-177-psma-mode-action', 'p' => [
                 "Pluvicto est proposé à des hommes atteints d'un <strong>cancer de la prostate avec métastases</strong>, qui progresse malgré l'hormonothérapie et une chimiothérapie. Avant le traitement, un examen d'imagerie (<strong>TEP-PSMA</strong>) vérifie que les lésions fixent bien le produit.",
                 "Votre traitement hormonal de fond est en général poursuivi : ne l'arrêtez pas sans avis médical.",
             ]],
-            ['h' => "Comment se passe le traitement ?", 'level' => 2, 'p' => [
+            ['h' => "Comment se passe le traitement ?", 'level' => 2, 'img' => 'lutetium-177-psma-deroulement', 'p' => [
                 "Le médicament est administré <strong>dans une veine</strong>, par injection ou perfusion, dans un service de médecine nucléaire. Pendant l'administration, vous êtes tenu à distance des autres patients. Vous rentrez chez vous <strong>le jour même ou après une courte hospitalisation</strong>, selon l'organisation du service.",
                 "Le traitement comprend plusieurs administrations, <strong>environ toutes les 6 semaines</strong>. La <strong>tolérance</strong> et l'<strong>efficacité</strong> sont suivies tout au long du traitement, pour l'adapter à votre situation.",
                 "Des <strong>prises de sang</strong> (cellules du sang, reins, foie) sont faites avant et pendant le traitement.",
                 "Selon les centres, des <strong>images</strong> peuvent être réalisées après l'administration, pour voir où le produit s'est fixé. Elles sont faites avant votre sortie, ou nécessitent de revenir le lendemain.",
             ]],
-            ['h' => "Des dates à respecter impérativement", 'level' => 3, 'p' => [
+            ['h' => "Des dates à respecter impérativement", 'level' => 3, 'img' => 'lutetium-177-psma-dates-a-respecter', 'p' => [
                 "Votre traitement est <strong>commandé à l'avance, spécialement pour vous</strong>, pour une date précise. Sa radioactivité diminue en permanence : il ne peut pas être conservé pour plus tard, <strong>même pour le lendemain</strong>. Si vous êtes absent, la dose préparée pour vous risque d'être perdue et votre traitement retardé.",
                 "Il est donc impératif de respecter le planning établi avec l'équipe : <strong>être présent à tous les rendez-vous</strong> et <strong>faire les prises de sang et les examens de suivi aux dates demandées</strong>. En cas d'empêchement ou de problème de santé, prévenez l'équipe <strong>le plus tôt possible</strong>.",
             ]],
             ['h' => "Effets à connaître", 'level' => 3, 'p' => [
                 "Les effets les plus fréquents sont la <strong>fatigue</strong>, la <strong>sécheresse de la bouche</strong>, les <strong>nausées</strong>, la <strong>baisse des globules rouges (anémie)</strong>, la baisse de l'appétit et la constipation. Le traitement peut aussi faire baisser les autres cellules du sang et peser sur le fonctionnement des reins, d'où la surveillance régulière. Signalez à votre équipe toute fatigue inhabituelle, pâleur, essoufflement ou signe d'infection.",
             ]],
-            ['h' => "Après l'administration, à la maison", 'level' => 2, 'p' => [
+            ['h' => "Après l'administration, à la maison", 'level' => 2, 'img' => 'lutetium-177-psma-gestes-maison', 'p' => [
                 "Pendant quelques jours, votre corps émet un faible rayonnement et élimine le produit, surtout par les urines. Avant votre sortie, l'équipe de médecine nucléaire vous explique les précautions à suivre et vous indique <strong>une durée de restriction de contact</strong>, adaptée à votre situation et à votre entourage. Le rayonnement que vous émettez (« débit de dose ») pourra être mesuré, afin d'adapter les consignes et leur durée.",
                 "<strong>Le guide remis avec le médicament indique des durées générales.</strong> Si elles diffèrent de celles données par votre équipe, suivez les consignes de votre équipe.",
             ], 'ul' => [
@@ -174,7 +174,7 @@ return [
             ['h' => "Pourquoi ces précautions ?", 'level' => 2, 'p' => [
                 "Les consignes sont des mesures de précaution, pas le signe d'un danger : le rayonnement diminue de jour en jour, car le lutétium 177 perd naturellement la moitié de sa radioactivité en <strong>environ 6,6 jours</strong> et, en plus, le corps l'élimine, surtout par les urines. Pour comprendre la justification de ces consignes et la notion de durée de restriction, consultez la page <a href=\"/patient\">Informations pour le patient et l'entourage</a>.",
             ]],
-            ['h' => "Autres points à connaître", 'level' => 2, 'p' => [], 'ul' => [
+            ['h' => "Autres points à connaître", 'level' => 2, 'img' => 'lutetium-177-psma-parler-equipe', 'p' => [], 'ul' => [
                 "<strong>Urgence ou hospitalisation imprévue</strong> : dans les jours qui suivent, prévenez les soignants que vous avez reçu récemment un traitement par Pluvicto.",
                 "<strong>Si une personne vous aide au quotidien</strong> : elle porte des gants jetables pour vous aider à la toilette ou pour nettoyer de l'urine, du sang, des selles ou des vomissures. Demandez à l'équipe combien de temps garder cette précaution.",
                 "<strong>Contraception</strong> : ce traitement peut avoir un effet sur un éventuel enfant à naître. L'équipe vous précise, avant le début du traitement, les mesures à prendre pour la contraception pendant le traitement et après.",
