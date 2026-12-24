@@ -32,11 +32,6 @@ function resolve(string $ip): ?array
             'country' => $d['country_name'] ?? null, 'region' => $d['region'] ?? null, 'city' => $d['city'] ?? null,
             'latitude' => $d['latitude'] ?? null, 'longitude' => $d['longitude'] ?? null,
         ] : null],
-        ['url' => "https://ip-api.com/json/{$enc}", 'parse' => static fn ($d) => (is_array($d) && ($d['status'] ?? '') === 'success') ? [
-            'ip' => $normalized, 'provider' => 'ip-api.com',
-            'country' => $d['country'] ?? null, 'region' => $d['regionName'] ?? null, 'city' => $d['city'] ?? null,
-            'latitude' => $d['lat'] ?? null, 'longitude' => $d['lon'] ?? null,
-        ] : null],
     ];
     foreach ($providers as $provider) {
         $response = Http\fetch($provider['url'], ['timeout_ms' => 1600, 'connect_timeout_ms' => 1600]);
