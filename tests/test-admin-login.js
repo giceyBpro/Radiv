@@ -26,7 +26,7 @@ const php = (code) => execFileSync('php', ['-r', `define('RADIV_ENTRY',1); requi
   fs.mkdirSync(path.join(site, 'backend/config'), { recursive: true });
   const localEnv = path.join(site, 'backend/config/local.env');
   fs.writeFileSync(localEnv, `ADMIN_LOGIN_USER="admin"\nADMIN_LOGIN_PASSWORD_HASH='${hash}'\nADMIN_TOTP_SECRET="${secret}"\n`);
-  const env = { ...process.env, DATA_DIR: path.join(data, 'var'), SITE_PUBLIC_URL: BASE, ADMIN_ALLOW_INSECURE_HTTP: 'true', GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', ADMIN_GOOGLE_EMAILS: '' };
+  const env = { ...process.env, RATE_LIMIT_BACKEND: 'file', DATA_DIR: path.join(data, 'var'), SITE_PUBLIC_URL: BASE, ADMIN_ALLOW_INSECURE_HTTP: 'true', GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', ADMIN_GOOGLE_EMAILS: '' };
   const srv = spawn('php', ['-S', `127.0.0.1:${PORT}`, '-t', path.join(site, 'public'), path.join(site, 'tests/dev-router.php')], { env, stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 1200));
   let cookie = ''; let from = ''; // from : adresse du visiteur (le serveur de test est un proxy de confiance)
@@ -68,7 +68,7 @@ const php = (code) => execFileSync('php', ['-r', `define('RADIV_ENTRY',1); requi
   t('45 mauvais essais venus d\'autres adresses : l\'administrateur se connecte toujours', statuses.every((s) => s === 401) && r.res.status === 303, `${r.res.status} ${[...new Set(statuses)]}`);
   // Avec le bon mot de passe, la recherche du code reste plafonnée, toutes adresses confondues (10 essais par quart d'heure)
   t('mot de passe connu, code cherché : bloqué après 10 essais, même avec le bon code', php(`foreach (['config','json','store','http'] as $f) require_once '${ROOT}/backend/src/lib/' . $f . '.php';
-    putenv('DATA_DIR=${path.join(data, 'cap')}'); putenv('ADMIN_LOGIN_USER=admin'); putenv('ADMIN_LOGIN_PASSWORD_HASH=${hash}'); putenv('ADMIN_TOTP_SECRET=${secret}');
+    putenv('RATE_LIMIT_BACKEND=file'); putenv('DATA_DIR=${path.join(data, 'cap')}'); putenv('ADMIN_LOGIN_USER=admin'); putenv('ADMIN_LOGIN_PASSWORD_HASH=${hash}'); putenv('ADMIN_TOTP_SECRET=${secret}');
     $now = 1700000000; $good = Radiv\\AdminLogin\\code_at(Radiv\\AdminLogin\\base32_decode('${secret}'), intdiv($now, 30)); $bad = $good === '000000' ? '111111' : '000000'; $pw = 'Un mot de passe solide';
     for ($i = 0; $i < 9; $i++) Radiv\\AdminLogin\\verify('admin', $pw, $bad, $now);
     for ($i = 0; $i < 15; $i++) Radiv\\AdminLogin\\verify('admin', 'mauvais', $bad, $now);
