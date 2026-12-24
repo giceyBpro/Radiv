@@ -2,6 +2,7 @@
 // Contenu des fiches d'information par radiopharmaceutique (grand public). BROUILLONS : non publiés sur le site public, consultables
 // seulement dans l'administration (/auth/fiches), pour relecture. Une fiche = un tableau :
 //   slug, title (titre de page), h1, description (meta), lead (introduction), blocks (liste de sections), faq (questions fréquentes),
+//   updated (AAAA-MM-JJ : dernière modification du TEXTE, à changer avec lui ; affichée en bas de la fiche, à renseigner avant publication),
 //   review (points à vérifier : affichés uniquement dans l'aperçu de l'administration, jamais sur le site public), status ('draft').
 // Un bloc = ['h' => titre, 'level' => 2|3, 'p' => [paragraphes HTML simples], 'ul' => [puces HTML simples]].
 // Les textes sont rédigés sans durée chiffrée : la durée de restriction est donnée par l'équipe de médecine nucléaire (calcul du moteur).
@@ -15,6 +16,7 @@ return [
         'menu' => "Iode 131 : hyperthyroïdie",
         'menu_description' => "Consignes après un traitement d'une hyperthyroïdie par iode radioactif.",
         'status' => 'published',
+        'updated' => '2026-11-25',
         'title' => "Iode 131 et hyperthyroïdie : consignes pour le patient et l'entourage après un traitement",
         'h1' => "Traitement d'une hyperthyroïdie par iode 131 : ce qu'il faut savoir pour le patient et l'entourage",
         'description' => "Traitement d'une hyperthyroïdie (maladie de Basedow, nodule toxique, goitre) par iode 131 : déroulement, effet attendu, consignes de radioprotection pour l'entourage et risque de contamination.",
@@ -74,6 +76,7 @@ return [
         'menu' => "Iode 131 : cancer de la thyroïde",
         'menu_description' => "Consignes après un traitement d'un cancer de la thyroïde par iode radioactif.",
         'status' => 'published',
+        'updated' => '2026-11-25',
         'title' => "Iode 131 et cancer de la thyroïde : consignes pour le patient et l'entourage après un traitement",
         'h1' => "Traitement d'un cancer de la thyroïde par iode 131 : ce qu'il faut savoir pour le patient et l'entourage",
         'description' => "Traitement d'un cancer différencié de la thyroïde par iode 131 après chirurgie : préparation, séjour en chambre protégée, consignes de radioprotection pour l'entourage et risque de contamination.",

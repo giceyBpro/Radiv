@@ -91,10 +91,13 @@ function render_fiche(array $fiche): string
     $site = Config\site_public_url();
     if ($site === '' || preg_match('#^https?://[^/\s]+$#', $site) !== 1) return $html;
     $url = $site . '/patient/' . $fiche['slug'];
+    $updated = \Radiv\Fiches\updated($fiche);
+    $image = $site . '/og-image.png'; // image de partage commune à tout le site (1200 × 630)
     $name = Config\site_name();
     $graph = [
         ['@type' => 'WebPage', '@id' => $url . '#page', 'url' => $url, 'name' => (string) $fiche['h1'], 'description' => (string) $fiche['description'], 'inLanguage' => 'fr',
-         'isPartOf' => ['@type' => 'WebSite', '@id' => $site . '/#website', 'url' => $site . '/', 'name' => $name]],
+         'isPartOf' => ['@type' => 'WebSite', '@id' => $site . '/#website', 'url' => $site . '/', 'name' => $name],
+         'author' => \Radiv\Fiches\AUTHOR, 'publisher' => \Radiv\Fiches\AUTHOR] + ($updated !== '' ? ['dateModified' => $updated] : []),
     ];
     if (!empty($fiche['faq'])) {
         $graph[] = ['@type' => 'FAQPage', 'mainEntity' => array_map(static fn (array $qa): array => [
@@ -102,7 +105,12 @@ function render_fiche(array $fiche): string
         ], $fiche['faq'])];
     }
     $head = '<link rel="canonical" href="' . esc($url) . '" />' . "\n"
-        . '<meta property="og:type" content="website" />' . "\n"
+        . '<meta property="og:type" content="article" />' . "\n"
+        . '<meta property="og:locale" content="fr_FR" />' . "\n"
+        . '<meta property="og:image" content="' . esc($image) . '" />' . "\n"
+        . '<meta property="og:image:width" content="1200" />' . "\n"
+        . '<meta property="og:image:height" content="630" />' . "\n"
+        . '<meta name="twitter:card" content="summary_large_image" />' . "\n"
         . '<meta property="og:url" content="' . esc($url) . '" />' . "\n"
         . '<meta property="og:site_name" content="' . esc($name) . '" />' . "\n"
         . '<meta property="og:title" content="' . esc((string) $fiche['title']) . '" />' . "\n"
@@ -123,9 +131,8 @@ function alternates(string $site): string
 
 function json_ld(string $publicPath, string $site, string $url, string $name, string $lang = 'fr'): string
 {
-    $owner = Config\copyright_owner();
     $modified = Updater\installed_date();
-    $publisher = ['@type' => 'Organization', '@id' => $site . '/#publisher', 'name' => $owner, 'url' => $site . '/'];
+    $publisher = ['@id' => $site . '/#publisher', 'url' => $site . '/'] + \Radiv\Fiches\AUTHOR;
     $graph = [
         ['@type' => 'WebSite', '@id' => $site . '/#website', 'url' => $site . '/', 'name' => $name, 'inLanguage' => $lang, 'publisher' => ['@id' => $site . '/#publisher']],
         $publisher,
@@ -172,6 +179,7 @@ function sitemap(): ?string
     }
     foreach (\Radiv\Fiches\published_list() as $fiche) {
         $out .= '  <url>' . "\n" . '    <loc>' . esc($site . '/patient/' . $fiche['slug']) . '</loc>' . "\n"
+            . (\Radiv\Fiches\updated($fiche) !== '' ? '    <lastmod>' . \Radiv\Fiches\updated($fiche) . '</lastmod>' . "\n" : '')
             . '    <changefreq>monthly</changefreq>' . "\n" . '    <priority>0.7</priority>' . "\n" . '  </url>' . "\n";
     }
     return $out . '</urlset>' . "\n";
