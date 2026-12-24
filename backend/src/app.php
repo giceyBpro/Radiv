@@ -38,6 +38,7 @@ require __DIR__ . '/lib/admin_login.php';
 require __DIR__ . '/lib/admin_security.php';
 require __DIR__ . '/lib/fiches.php';
 require __DIR__ . '/lib/accueil.php';
+require __DIR__ . '/lib/pageviews.php';
 require __DIR__ . '/lib/admin_fiches.php';
 require __DIR__ . '/lib/contact_archive.php';
 require __DIR__ . '/lib/admin_messages.php';

@@ -9,7 +9,9 @@ namespace Radiv\AdminMeasures;
 if (!defined('RADIV_ENTRY')) { http_response_code(404); exit; } // jamais exécutable hors de l'API
 
 use Radiv\Contact;
+use Radiv\Fiches;
 use Radiv\Measurements;
+use Radiv\PageViews;
 
 const PER_PAGE = 50;
 const ROW_CAP = 50000;
@@ -48,6 +50,7 @@ function parse_query(array $get): array
     $month = $year !== null && preg_match('/^(0?[1-9]|1[0-2])$/', $str('month')) ? ltrim($str('month'), '0') : null;
     $days = array_key_exists($str('days'), DAY_RANGES) ? $str('days') : '30';
     return [
+        'view' => $str('view') === 'patient' ? 'patient' : '',
         'days' => $days, 'year' => $year, 'month' => $month,
         'iso' => mb_substr($str('iso'), 0, 100), 'ok' => in_array($str('ok'), ['1', '0'], true) ? $str('ok') : '',
         'q' => mb_substr(trim($str('q')), 0, 60), 'page' => max(1, min(10000, (int) $str('page'))),
@@ -75,7 +78,7 @@ function range_for(array $q): array
 function url(array $q, array $override = [], string $path = '/auth/mesures'): string
 {
     $q = array_merge($q, $override);
-    $params = [];
+    $params = $q['view'] !== '' ? ['view' => $q['view']] : [];
     if ($q['year'] !== null) {
         $params['year'] = $q['year'];
         if ($q['month'] !== null) $params['month'] = $q['month'];
@@ -181,8 +184,87 @@ function compute(array $rows, int $since, int $until): array
     ];
 }
 
+// Choix de la vue (calculs ou informations patient) et de la période, communs aux deux vues.
+function views_html(array $q): string
+{
+    $out = '<nav class="seg views" aria-label="Statistiques affichées">';
+    foreach (['' => 'Calculs (soignants)', 'patient' => 'Informations patient'] as $view => $text) {
+        $out .= '<a class="segbtn' . ($q['view'] === $view ? ' on" aria-current="page' : '') . '" href="' . url($q, ['view' => $view, 'iso' => '', 'ok' => '', 'q' => '', 'page' => 1]) . '">' . $text . '</a>';
+    }
+    return $out . '</nav>';
+}
+
+function period_html(array $q, array $periods): string
+{
+    $out = '<div class="toolbar"><div class="seg" role="group" aria-label="Durée d\'antériorité">';
+    foreach (DAY_RANGES as $d => $text) {
+        $active = $q['year'] === null && $q['days'] === (string) $d;
+        $out .= '<a class="segbtn' . ($active ? ' on' : '') . '" href="' . url($q, ['days' => (string) $d, 'year' => null, 'month' => null, 'page' => 1]) . '">' . h($text) . '</a>';
+    }
+    $out .= '</div>';
+    $out .= '<form method="get" action="/auth/mesures" class="inline">' . ($q['view'] !== '' ? '<input type="hidden" name="view" value="' . h($q['view']) . '">' : '') . '<label for="period">Mois précis</label><select id="period" name="period">';
+    $out .= '<option value="">—</option>';
+    foreach (array_slice($periods, 0, 36) as $p) {
+        $val = $p['year'] . '-' . $p['month'];
+        $sel = $q['year'] === (string) $p['year'] && $q['month'] === (string) $p['month'] ? ' selected' : '';
+        $out .= '<option value="' . h($val) . '"' . $sel . '>' . h(ucfirst(MONTHS[$p['month'] - 1]) . ' ' . $p['year']) . '</option>';
+    }
+    $out .= '</select><button type="submit" class="secondary">Afficher</button></form></div>';
+    return $out;
+}
+
+// Vue « Informations patient » : affichages anonymes de la liste des fiches et de chaque fiche (voir pageviews.php).
+function render_patient(array $q): array
+{
+    [$since, $until, $label] = range_for($q);
+    $day = static fn (int $ts, \DateTimeZone $tz): string => (new \DateTimeImmutable('@' . $ts))->setTimezone($tz)->format('Y-m-d');
+    if ($q['year'] !== null) {
+        [$from, $to] = [$day($since, new \DateTimeZone('UTC')), $day($until, new \DateTimeZone('UTC'))]; // mois ou année du calendrier
+    } else {
+        // Totaux par jour : « 24 h » = aujourd'hui, « 7 jours » = aujourd'hui et les 6 jours précédents
+        [$from, $to] = [$q['days'] === 'all' ? '0000-00-00' : $day($until - ((int) $q['days'] - 1) * 86400, paris()), $day($until, paris())];
+        if ($q['days'] === '1') $label = 'Aujourd\'hui';
+    }
+    $days = PageViews\read_days($from, $to);
+    $names = ['/patient' => 'Liste des fiches', '/patient/comprendre-les-consignes' => 'Comprendre les consignes (fiche générale)'];
+    foreach (Fiches\published_list() as $f) $names['/patient/' . $f['slug']] = $f['tile'][0] . ' : ' . $f['tile'][1];
+    $rows = array_fill_keys(array_keys($names), [0, 0, 0]);
+    $other = ['/' => 0, '/calculateur' => 0];
+    $perDay = [];
+    $perMonth = [];
+    foreach ($days as $d => $pages) {
+        foreach ($pages as $page => $n) {
+            $page = (string) $page;
+            if ($page === '/' || $page === '/calculateur') $other[$page] += (int) $n[0];
+            if (!str_starts_with($page, '/patient')) continue;
+            foreach ([0, 1, 2] as $i) $rows[$page][$i] = ($rows[$page][$i] ?? 0) + (int) ($n[$i] ?? 0);
+            $perDay[$d] = ($perDay[$d] ?? 0) + (int) $n[0];
+            $perMonth[substr($d, 0, 7)] = ($perMonth[substr($d, 0, 7)] ?? 0) + (int) $n[0];
+        }
+    }
+    uasort($rows, static fn (array $a, array $b): int => $b[0] <=> $a[0]);
+    $sum = static fn (int $i): int => array_sum(array_column($rows, $i));
+    $num = static fn (int $n): string => number_format($n, 0, ',', ' ');
+    $card = static fn (string $v, string $l): string => '<div class="stat"><div class="v">' . $v . '</div><div class="l">' . $l . '</div></div>';
+    $out = views_html($q) . '<section class="card">' . period_html($q, PageViews\list_periods())
+        . '<p class="small">Période : <strong>' . h($label) . '</strong> · heure de Paris · comptage anonyme : totaux par jour, sans adresse IP ni cookie</p></section>'
+        . '<div class="stats">' . $card($num($sum(0)), 'Affichages des pages patient')
+        . $card($num($sum(1)), 'Arrivées depuis un moteur de recherche') . $card($num($sum(2)), 'Passages de robots (Google, etc.)')
+        . $card($num($other['/']), 'Page de garde') . $card($num($other['/calculateur']), 'Calculateur') . '</div>';
+    if ($perDay) {
+        $first = (new \DateTimeImmutable((string) array_key_first($perDay), paris()))->getTimestamp();
+        $out .= '<section class="card"><h2>Affichages des pages patient</h2>'
+            . chart(['minTs' => $first, 'perDay' => $perDay, 'perMonth' => $perMonth], $first, min($until, time()), 'affichage(s)') . '</section>';
+    }
+    $out .= '<section class="card"><h2>Par fiche</h2><div class="scroll"><table><thead><tr><th>Page</th><th>Affichages</th><th>Depuis un moteur de recherche</th><th>Robots</th></tr></thead><tbody>';
+    foreach ($rows as $page => $n) {
+        $out .= '<tr><td><a href="' . h($page) . '">' . h($names[$page] ?? $page) . '</a></td><td>' . $num($n[0]) . '</td><td>' . $num($n[1]) . '</td><td>' . $num($n[2]) . '</td></tr>';
+    }
+    return ['Mesures', $out . '</tbody></table></div><p class="small">Un même visiteur qui revient compte plusieurs fois. Un robot qui se fait passer pour un navigateur est compté comme un visiteur.</p></section>', ['map' => false]];
+}
+
 // Histogramme SVG (aucune bibliothèque) : par jour (Europe/Paris) pour ≤ 100 jours, sinon par mois.
-function chart(array $stats, int $since, int $until): string
+function chart(array $stats, int $since, int $until, string $unit = 'mesure(s)'): string
 {
     $start = max($since, $stats['minTs']);
     $byDay = ($until - $start) <= 100 * 86400;
@@ -205,7 +287,7 @@ function chart(array $stats, int $since, int $until): string
     $bottom = 26;
     $slot = $w / $n;
     $bw = max(1.0, $slot * 0.78);
-    $svg = '<svg class="chart" viewBox="0 0 ' . $w . ' ' . ($hgt + $top + $bottom) . '" role="img" aria-label="Nombre de mesures par ' . ($byDay ? 'jour' : 'mois') . '" preserveAspectRatio="none">';
+    $svg = '<svg class="chart" viewBox="0 0 ' . $w . ' ' . ($hgt + $top + $bottom) . '" role="img" aria-label="Nombre par ' . ($byDay ? 'jour' : 'mois') . '" preserveAspectRatio="none">';
     $svg .= '<line class="axis" x1="0" y1="' . ($top + $hgt) . '" x2="' . $w . '" y2="' . ($top + $hgt) . '"/>';
     $svg .= '<text class="lbl" x="2" y="10">' . $max . '</text>';
     $i = 0;
@@ -213,7 +295,7 @@ function chart(array $stats, int $since, int $until): string
         $bh = $count === 0 ? 0 : max(2, $count / $max * $hgt);
         $x = $i * $slot + ($slot - $bw) / 2;
         $label = $byDay ? (new \DateTimeImmutable($key))->format('d/m/Y') : ucfirst(MONTHS[(int) substr($key, 5, 2) - 1]) . ' ' . substr($key, 0, 4);
-        $svg .= '<rect class="bar" x="' . round($x, 2) . '" y="' . round($top + $hgt - $bh, 2) . '" width="' . round($bw, 2) . '" height="' . round($bh, 2) . '"><title>' . h($label . ' : ' . $count . ' mesure(s)') . '</title></rect>';
+        $svg .= '<rect class="bar" x="' . round($x, 2) . '" y="' . round($top + $hgt - $bh, 2) . '" width="' . round($bw, 2) . '" height="' . round($bh, 2) . '"><title>' . h($label . ' : ' . $count . ' ' . $unit) . '</title></rect>';
         if ($i === 0 || $i === $n - 1 || ($n > 6 && $i === intdiv($n, 2))) {
             $anchor = $i === 0 ? 'start' : ($i === $n - 1 ? 'end' : 'middle');
             $short = $byDay ? (new \DateTimeImmutable($key))->format('d/m') : substr($key, 5, 2) . '/' . substr($key, 0, 4);
@@ -258,6 +340,7 @@ function pills_result(object $row): string
 // Retourne [titre, corps HTML, options de page]. $get = paramètres de l'URL (déjà lus par l'appelant).
 function render_tab(array $q, string $loggingLevel): array
 {
+    if ($q['view'] === 'patient') return render_patient($q);
     [$since, $until, $label] = range_for($q);
     $loaded = Measurements\read_range($since, $until, ROW_CAP);
     $rangeRows = $loaded['rows'];
@@ -272,21 +355,7 @@ function render_tab(array $q, string $loggingLevel): array
 
     $out = '';
     // --- Sélecteur de période -------------------------------------------------------------------
-    $out .= '<section class="card"><div class="toolbar"><div class="seg" role="group" aria-label="Durée d\'antériorité">';
-    foreach (DAY_RANGES as $d => $text) {
-        $active = $q['year'] === null && $q['days'] === (string) $d;
-        $out .= '<a class="segbtn' . ($active ? ' on' : '') . '" href="' . url($q, ['days' => (string) $d, 'year' => null, 'month' => null, 'page' => 1]) . '">' . h($text) . '</a>';
-    }
-    $out .= '</div>';
-    $periods = Measurements\list_periods();
-    $out .= '<form method="get" action="/auth/mesures" class="inline"><label for="period">Mois précis</label><select id="period" name="period">';
-    $out .= '<option value="">—</option>';
-    foreach (array_slice($periods, 0, 36) as $p) {
-        $val = $p['year'] . '-' . $p['month'];
-        $sel = $q['year'] === (string) $p['year'] && $q['month'] === (string) $p['month'] ? ' selected' : '';
-        $out .= '<option value="' . h($val) . '"' . $sel . '>' . h(ucfirst(MONTHS[$p['month'] - 1]) . ' ' . $p['year']) . '</option>';
-    }
-    $out .= '</select><button type="submit" class="secondary">Afficher</button></form></div>';
+    $out .= views_html($q) . '<section class="card">' . period_html($q, Measurements\list_periods());
     $out .= '<p class="small">Période : <strong>' . h($label) . '</strong> · heure de Paris · niveau de journalisation : <code>' . h($loggingLevel) . '</code>'
         . ($loaded['truncated'] ? ' · <span class="warnt">historique tronqué aux ' . number_format(ROW_CAP, 0, ',', ' ') . ' mesures les plus récentes</span>' : '') . '</p></section>';
 

@@ -18,9 +18,9 @@ return [
         'menu_description' => "Consignes après un traitement d'une hyperthyroïdie par iode radioactif.",
         'status' => 'published',
         'updated' => '2026-11-25',
-        'title' => "Iode 131 et hyperthyroïdie : consignes pour le patient et l'entourage après un traitement",
+        'title' => "Hyperthyroïdie et iode 131 : traitement et consignes",
         'h1' => "Traitement d'une hyperthyroïdie par iode 131 : ce qu'il faut savoir pour le patient et l'entourage",
-        'description' => "Traitement d'une hyperthyroïdie (maladie de Basedow, nodule toxique, goitre) par iode 131 : déroulement, effet attendu, consignes de radioprotection pour l'entourage et risque de contamination.",
+        'description' => "Traitement d'une hyperthyroïdie (maladie de Basedow, nodule, goitre) par iode 131 : déroulement, effet attendu et précautions à la maison avec les proches.",
         'lead' => "L'iode 131 (I-131) est un iode radioactif. La thyroïde est la seule glande à capter l'iode : le produit se fixe donc presque uniquement sur elle, ce qui permet d'en réduire l'activité de façon ciblée. Cette page concerne le traitement de <strong>l'hyperthyroïdie</strong>.",
         'blocks' => [
             ['h' => "Pourquoi un traitement par iode 131 ?", 'level' => 2, 'p' => [
@@ -79,9 +79,9 @@ return [
         'menu_description' => "Consignes après un traitement d'un cancer de la thyroïde par iode radioactif.",
         'status' => 'published',
         'updated' => '2026-11-25',
-        'title' => "Iode 131 et cancer de la thyroïde : consignes pour le patient et l'entourage après un traitement",
+        'title' => "Cancer de la thyroïde et iode 131 : séjour et consignes",
         'h1' => "Traitement d'un cancer de la thyroïde par iode 131 : ce qu'il faut savoir pour le patient et l'entourage",
-        'description' => "Traitement d'un cancer différencié de la thyroïde par iode 131 après chirurgie : préparation, séjour en chambre protégée, consignes de radioprotection pour l'entourage et risque de contamination.",
+        'description' => "Iode 131 après chirurgie d'un cancer de la thyroïde : préparation, séjour en chambre protégée, précautions à la maison avec les enfants et les proches.",
         'lead' => "L'iode 131 (I-131) est un iode radioactif. La thyroïde est la seule glande à capter l'iode : le produit se fixe donc presque uniquement sur le tissu thyroïdien, ce qui permet de le détruire de façon ciblée. Cette page concerne le traitement du <strong>cancer de la thyroïde</strong>.",
         'blocks' => [
             ['h' => "Pourquoi un traitement par iode 131 ?", 'level' => 2, 'img' => 'iode-131-cancer-thyroide-role', 'p' => [
@@ -140,9 +140,9 @@ return [
         'menu_description' => "Consignes après un traitement d'un cancer de la prostate.",
         'status' => 'published',
         'updated' => '2026-12-24',
-        'title' => "Lutétium 177 PSMA (Pluvicto) : consignes pour le patient et l'entourage après un traitement",
+        'title' => "Lutétium 177 PSMA (Pluvicto) : traitement et consignes",
         'h1' => "Traitement par lutétium 177 PSMA (Pluvicto) : ce qu'il faut savoir pour le patient et l'entourage",
-        'description' => "Traitement par lutétium 177 PSMA (Pluvicto) d'un cancer de la prostate métastatique : déroulement, effets à connaître, consignes de radioprotection pour l'entourage, contraception et lien vers le RCP.",
+        'description' => "Cancer de la prostate métastatique traité par lutétium 177 PSMA (Pluvicto) : déroulement, effets à connaître, précautions à la maison avec les proches.",
         'lead' => "Le lutétium 177 PSMA (nom commercial <strong>Pluvicto</strong>) est un médicament de radiothérapie interne utilisé dans certains cancers de la prostate. Il associe une molécule qui reconnaît une protéine présente à la surface des cellules du cancer de la prostate (le <strong>PSMA</strong>) à un atome radioactif, le <strong>lutétium 177</strong>. Une fois fixé, le produit pénètre dans la cellule : le rayonnement est ainsi délivré au plus près des cellules visées.",
         'blocks' => [
             ['h' => "Pour quelle situation ce traitement est-il proposé ?", 'level' => 2, 'img' => 'lutetium-177-psma-mode-action', 'p' => [
@@ -212,7 +212,7 @@ return [
         'menu' => "Lutétium 177 DOTATATE (Lutathera)",
         'menu_description' => "Consignes après un traitement d'une tumeur neuroendocrine.",
         'status' => 'draft',
-        'title' => "Lutétium 177 DOTATATE (Lutathera) : consignes pour le patient et l'entourage après un traitement",
+        'title' => "Lutétium 177 DOTATATE (Lutathera) : traitement et consignes",
         'h1' => "Traitement par lutétium 177 DOTATATE (Lutathera) : ce qu'il faut savoir pour le patient et l'entourage",
         'description' => "Traitement par lutétium 177 DOTATATE (Lutathera) d'une tumeur neuroendocrine : déroulement, effets à connaître, consignes de radioprotection pour l'entourage, contraception et lien vers le RCP.",
         'lead' => "Le lutétium 177 DOTATATE (nom commercial <strong>Lutathera</strong>) est un médicament de radiothérapie interne utilisé dans certaines tumeurs neuroendocrines. Il associe une molécule qui se fixe sur des <strong>récepteurs de la somatostatine</strong>, présents à la surface des cellules de ces tumeurs, à un atome radioactif, le <strong>lutétium 177</strong> : le rayonnement est ainsi délivré directement au contact des cellules visées.",

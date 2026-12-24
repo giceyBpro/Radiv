@@ -23,7 +23,7 @@ const t = (n, c, d = '') => { if (c) { pass += 1; console.log(`OK    ${n}`); } e
   res = await fetch(`${BASE}/patient`); html = await res.text();
   t('choix des fiches (/patient) : 200, fiche générale en premier, canonique, indexable', res.status === 200 && [...html.matchAll(/<li><a href="([^"]+)"/g)].map((m) => m[1]).join() === '/patient/comprendre-les-consignes,/patient/iode-131-hyperthyroidie,/patient/iode-131-cancer-thyroide,/patient/lutetium-177-psma' && html.includes(`<link rel="canonical" href="${BASE}/patient" />`) && !/noindex/.test(html));
   res = await fetch(`${BASE}/patient/comprendre-les-consignes`); html = await res.text();
-  t('fiche générale : 200, titre propre, canonique, indexable', res.status === 200 && /<title>Après une radiothérapie interne/.test(html) && /rel="canonical" href="[^"]+\/patient\/comprendre-les-consignes"/.test(html) && !/noindex/.test(html));
+  t('fiche générale : 200, titre propre, canonique, indexable', res.status === 200 && /<title>Radiothérapie interne : consignes/.test(html) && /rel="canonical" href="[^"]+\/patient\/comprendre-les-consignes"/.test(html) && !/noindex/.test(html));
   t('page Informations : contenu public, lien vers le calculateur, pas de calculateur', /Et le risque de contamination/.test(html) && /href="\/calculateur"/.test(html) && !/id="resultsBody"/.test(html));
   const imgs = [...html.matchAll(/<img src="(\/img\/[a-z0-9-]+\.webp)" width="1448" height="1086" alt="([^"]{40,})"/g)];
   const codes = await Promise.all(imgs.map(async (m) => { const r = await fetch(BASE + m[1]); return r.status === 200 && /image\/webp/.test(r.headers.get('content-type') || '') && (await r.arrayBuffer()).byteLength < 250000; }));

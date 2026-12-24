@@ -648,7 +648,7 @@ button.secondary,.btn.secondary{background:#e6ebf0;color:#14202b}.top button.sec
 .small{font-size:.85rem;color:var(--muted)}.muted{color:var(--muted)}.big{font-size:1.3rem;margin:0 0 4px}.warnt{color:var(--warn);font-weight:600}.nowrap{white-space:nowrap}
 .toolbar{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:space-between;margin-bottom:8px}.toolbar h2{margin:0}
 .inline{display:flex;gap:8px;align-items:center;margin:0}.inline label{font-weight:600;font-size:.9rem}.inline select{width:auto;margin:0}
-.seg{display:inline-flex;border:1px solid #b9c4cf;border-radius:10px;overflow:hidden;flex-wrap:wrap}
+.views{margin:0 0 16px;background:var(--card)}.seg{display:inline-flex;border:1px solid #b9c4cf;border-radius:10px;overflow:hidden;flex-wrap:wrap}
 .segbtn{padding:8px 14px;text-decoration:none;color:var(--ink);background:#fff;border-right:1px solid #b9c4cf}.segbtn:last-child{border-right:0}
 .segbtn:hover{background:#eef3fb}.segbtn.on{background:var(--brand);color:#fff;font-weight:700}
 .filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}.filters label{font-weight:600;font-size:.9rem;min-width:170px;flex:1}.filters .reset{margin-left:4px}
