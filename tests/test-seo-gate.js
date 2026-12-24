@@ -13,7 +13,7 @@ const t = (n, c, d = '') => { if (c) { pass += 1; console.log(`OK    ${n}`); } e
   await new Promise((r) => setTimeout(r, 1200));
   let res = await fetch(`${BASE}/`); let html = await res.text();
   t('page de garde : 200, deux choix (calculateur, fiches patient), canonique /, ni formulaire ni lien SFMN', res.status === 200 && /<h1>/.test(html) && /href="\/calculateur">Ouvrir le calculateur</.test(html) && /href="\/patient">Voir les fiches</.test(html) && html.includes(`<link rel="canonical" href="${BASE}/" />`) && !/id="resultsBody"|SFMN|<!--/.test(html));
-  t('page de garde : images servies', (await Promise.all([...html.matchAll(/<img src="([^"]+)"/g)].map(async (m) => { const r = await fetch(BASE + m[1]); return r.status === 200 && (await r.arrayBuffer()).byteLength > 3000; }))).filter(Boolean).length === 2);
+  t('page de garde : dessin de la moitié soignant, image de la moitié patient servie', /<svg class="trait"/.test(html) && (await Promise.all([...html.matchAll(/<img src="([^"]+)"/g)].map(async (m) => { const r = await fetch(BASE + m[1]); return r.status === 200 && (await r.arrayBuffer()).byteLength > 3000; }))).filter(Boolean).length === 1);
   const iso = await fetch(`${BASE}/?isotope=psma_177lu`, { redirect: 'manual' }); const slash = await fetch(`${BASE}/calculateur/`, { redirect: 'manual' });
   t('anciens liens /?isotope=… et /calculateur/ : redirigés vers /calculateur, paramètres gardés', iso.status === 301 && iso.headers.get('location') === '/calculateur?isotope=psma_177lu' && slash.status === 301 && slash.headers.get('location') === '/calculateur');
   res = await fetch(`${BASE}/calculateur`); html = await res.text();

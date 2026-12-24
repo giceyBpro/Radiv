@@ -16,6 +16,9 @@ use Radiv\I18n;
 const RULE = '# /calculateur (';
 const LOGO = '<svg class="brand-mark" viewBox="30 20 190 200" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><polygon points="40,206 40,40 42,46 43,52 44,57 46,63 47,68 49,73 50,78 52,82 53,87 54,91 56,95 57,99 59,103 60,107 62,110 63,114 63,206" fill="#1c4fb0"/><polygon points="63,206 63,114 65,118 67,122 69,126 71,130 73,133 74,137 76,140 78,143 80,146 82,148 84,151 86,154 88,156 89,158 91,161 93,163 93,206" fill="#2f6fe0"/><polygon points="93,206 93,163 96,166 98,168 101,171 104,173 107,175 109,177 112,179 115,181 117,183 120,184 123,186 126,187 128,188 131,189 134,190 136,192 136,206" fill="#6f9fec"/><polygon points="136,206 136,192 141,193 145,194 149,196 154,197 158,198 162,198 167,199 171,200 176,201 180,201 184,202 189,202 193,202 197,203 202,203 206,204 206,206" fill="#c7dcf8"/><path d="M40 40 V206 H210" fill="none" stroke="#10223f" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="40" r="13" fill="#c23a5e" stroke="#fff" stroke-width="4"/></svg>';
 
+// Dessin au trait de la moitié « soignant » : calculatrice et fiche de consignes.
+const DESSIN_SOIGNANT = '<svg class="trait" viewBox="0 0 330 190" aria-hidden="true" focusable="false" fill="none" stroke="#1c4fb0" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect x="52" y="18" width="116" height="154" rx="9" fill="#fff"/><rect x="66" y="32" width="88" height="32" rx="4" fill="#eaf1fc"/><text x="146" y="55" text-anchor="end" font-size="20" font-weight="700" fill="#10223f" stroke="none">µSv/h</text><rect x="66" y="77" width="24" height="20" rx="4"/><rect x="98" y="77" width="24" height="20" rx="4"/><rect x="130" y="77" width="24" height="20" rx="4"/><rect x="66" y="107" width="24" height="20" rx="4"/><rect x="98" y="107" width="24" height="20" rx="4"/><rect x="130" y="107" width="24" height="20" rx="4"/><rect x="66" y="137" width="24" height="20" rx="4"/><rect x="98" y="137" width="24" height="20" rx="4"/><rect x="130" y="137" width="24" height="20" rx="4" fill="#1c4fb0"/><path d="M190 34h64l24 24v114h-88z" fill="#fff"/><path d="M254 34v24h24"/><path d="M204 78l5 5 9-10M204 104l5 5 9-10M204 130l5 5 9-10"/><path d="M228 80h36M228 106h36M228 132h26" stroke="#8fb0e6"/></svg>';
+
 // La page de garde peut-elle être servie ? Sans .htaccess (autre serveur qu'Apache), oui.
 function ready(): bool
 {
@@ -72,7 +75,7 @@ a:focus-visible{outline:3px solid #10223f;outline-offset:3px}
 .moitie{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(28px,8vh,100px) 40px 36px}
 .moitie img{width:330px;max-width:100%;height:225px;object-fit:cover;border:6px solid #fff;border-radius:24px;margin-bottom:22px}
 .moitie h2{margin:0 0 8px;font-size:34px;line-height:1.2}.moitie p{margin:0 0 20px;max-width:400px;font-size:19px;color:#33445a}
-.soignant{background:#dceaff}.patient{background:#dcf3ee}
+.trait{width:370px;max-width:100%;height:225px;margin-bottom:22px}.soignant{background:#eef2f7}.patient{background:#dcf3ee}
 .btn{display:inline-block;padding:14px 26px;border-radius:12px;background:#1c4fb0;color:#fff;font-size:18px;font-weight:700;text-decoration:none}
 .btn::after{content:"";position:absolute;inset:0}.patient .btn{background:#0c6b62}.moitie:hover .btn{text-decoration:underline}
 .langues{position:relative;z-index:1;margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;gap:2px 18px}.patient .langues a{color:#0c6b62}.langues a{display:inline-flex;align-items:center;gap:7px;padding:6px 0;color:#1c4fb0;font-size:16px}
@@ -89,7 +92,7 @@ a:focus-visible{outline:3px solid #10223f;outline-offset:3px}
 @media (max-width:700px){
 .top{padding:12px 16px;flex-wrap:wrap;gap:4px 16px}.brand{font-size:30px}.brand-mark{height:40px}.legal{font-size:15px}.legal a:first-child{margin-left:0}
 .intro{padding:4px 16px 16px}.intro h1,.page h1{font-size:24px}.intro p,.sous{font-size:16px}
-.choix{grid-template-columns:1fr}.moitie{padding:22px 16px}.moitie img{width:210px;height:125px;margin-bottom:12px}.moitie h2{font-size:25px}.moitie p{font-size:16px;margin-bottom:14px}
+.choix{grid-template-columns:1fr}.moitie{padding:22px 16px}.moitie img{width:210px;height:125px;margin-bottom:12px}.trait{width:230px;height:130px;margin-bottom:10px}.moitie h2{font-size:25px}.moitie p{font-size:16px;margin-bottom:14px}
 .page{padding:4px 16px 28px}.fiches a{gap:12px;padding:12px}.fiches img,.sans-image{width:76px;height:58px}.fiches strong{font-size:18px}.fiches small{font-size:15px}
 }
 </style>
@@ -116,7 +119,7 @@ function home_html(): string
         'Après une radiothérapie interne (iode 131, lutétium 177, radium 223) : calculateur des durées de restriction de contact pour les soignants, fiches d\'information pour les patients.',
         '<div class="intro"><h1>Après une radiothérapie interne vectorisée</h1><p>Comprendre et appliquer les consignes de radioprotection</p></div>' . "\n"
         . '<main class="choix">' . "\n"
-        . '<section class="moitie soignant">' . picture('tuile-soignants', 425, 295) . '<h2>Je suis soignant</h2><p>Calculer la durée de restriction de contact et imprimer les consignes du patient.</p>'
+        . '<section class="moitie soignant">' . DESSIN_SOIGNANT . '<h2>Je suis soignant</h2><p>Calculer la durée de restriction de contact et imprimer les consignes du patient.</p>'
         . '<a class="btn" href="' . calc_path() . '">Ouvrir le calculateur</a>' . ($langs !== '' ? '<div class="langues">' . $langs . '</div>' : '') . "</section>\n"
         . '<section class="moitie patient">' . picture('tuile-patients', 800, 500) . '<h2>Je suis patient ou proche</h2><p>Comprendre votre traitement et les précautions à la maison.</p>'
         . '<a class="btn" href="/patient">Voir les fiches</a>' . ($fiches !== '' ? '<div class="langues">' . $fiches . '</div>' : '') . '</section>' . "\n</main>"
