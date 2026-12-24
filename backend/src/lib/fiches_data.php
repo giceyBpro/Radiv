@@ -1,9 +1,9 @@
 <?php
-// Contenu des fiches d'information par radiopharmaceutique (grand public). BROUILLONS : non publiés sur le site public, consultables
-// seulement dans l'administration (/auth/fiches), pour relecture. Une fiche = un tableau :
+// Contenu des fiches d'information par radiopharmaceutique (grand public). Une fiche en brouillon n'est consultable que
+// dans l'administration (/auth/fiches), pour relecture. Une fiche = un tableau :
 //   slug, title (titre de page), h1, description (meta), lead (introduction), blocks (liste de sections), faq (questions fréquentes),
 //   updated (AAAA-MM-JJ : dernière modification du TEXTE, à changer avec lui ; affichée en bas de la fiche, à renseigner avant publication),
-//   review (points à vérifier : affichés uniquement dans l'aperçu de l'administration, jamais sur le site public), status ('draft').
+//   review (points à vérifier : affichés uniquement dans l'aperçu de l'administration, jamais sur le site public), status ('draft' ou 'published').
 // Un bloc = ['h' => titre, 'level' => 2|3, 'p' => [paragraphes HTML simples], 'ul' => [puces HTML simples], 'img' => illustration facultative (voir IMAGES dans fiches.php)].
 // Les textes sont rédigés sans durée chiffrée : la durée de restriction est donnée par l'équipe de médecine nucléaire (calcul du moteur).
 declare(strict_types=1);
@@ -50,7 +50,7 @@ return [
                 "<strong>Suivi</strong> : des consultations et des prises de sang sont programmées pour vérifier l'efficacité du traitement.",
             ]],
             ['h' => "Pourquoi ces précautions ?", 'level' => 2, 'p' => [
-                "Les consignes sont des mesures de précaution, pas le signe d'un danger : le rayonnement diminue de jour en jour, car l'iode 131 perd naturellement la moitié de sa radioactivité en <strong>environ huit jours</strong> et, en plus, le corps l'élimine. Pour comprendre la justification de ces consignes et la notion de durée de restriction, consultez la page <a href=\"/patient\">Informations pour le patient et l'entourage</a>.",
+                "Les consignes sont des mesures de précaution, pas le signe d'un danger : le rayonnement diminue de jour en jour, car l'iode 131 perd naturellement la moitié de sa radioactivité en <strong>environ huit jours</strong> et, en plus, le corps l'élimine. Pour comprendre la justification de ces consignes et la notion de durée de restriction, consultez la fiche <a href=\"/patient/comprendre-les-consignes\">Comprendre les consignes</a>.",
             ]],
         ],
         'faq' => [
@@ -110,7 +110,7 @@ return [
                 "<strong>Suivi</strong> : une image est réalisée quelques jours après la prise, puis des consultations et des examens sont programmés pour vérifier l'efficacité du traitement.",
             ]],
             ['h' => "Pourquoi ces précautions ?", 'level' => 2, 'p' => [
-                "Les consignes sont des mesures de précaution, pas le signe d'un danger : le rayonnement diminue de jour en jour, car l'iode 131 perd naturellement la moitié de sa radioactivité en <strong>environ huit jours</strong> et, en plus, le corps l'élimine. Pour comprendre la justification de ces consignes et la notion de durée de restriction, consultez la page <a href=\"/patient\">Informations pour le patient et l'entourage</a>.",
+                "Les consignes sont des mesures de précaution, pas le signe d'un danger : le rayonnement diminue de jour en jour, car l'iode 131 perd naturellement la moitié de sa radioactivité en <strong>environ huit jours</strong> et, en plus, le corps l'élimine. Pour comprendre la justification de ces consignes et la notion de durée de restriction, consultez la fiche <a href=\"/patient/comprendre-les-consignes\">Comprendre les consignes</a>.",
             ]],
         ],
         'faq' => [
@@ -138,11 +138,12 @@ return [
         'tile' => ["Cancer de la prostate", "Lutétium 177 PSMA (Pluvicto)", 'tuile-cancer-prostate'],
         'menu' => "Lutétium 177 PSMA (Pluvicto)",
         'menu_description' => "Consignes après un traitement d'un cancer de la prostate.",
-        'status' => 'draft',
+        'status' => 'published',
+        'updated' => '2026-12-24',
         'title' => "Lutétium 177 PSMA (Pluvicto) : consignes pour le patient et l'entourage après un traitement",
         'h1' => "Traitement par lutétium 177 PSMA (Pluvicto) : ce qu'il faut savoir pour le patient et l'entourage",
         'description' => "Traitement par lutétium 177 PSMA (Pluvicto) d'un cancer de la prostate métastatique : déroulement, effets à connaître, consignes de radioprotection pour l'entourage, contraception et lien vers le RCP.",
-        'lead' => "Le lutétium 177 PSMA (nom commercial <strong>Pluvicto</strong>) est un médicament de radiothérapie interne utilisé dans certains cancers de la prostate. Il associe une molécule qui reconnaît une protéine présente à la surface des cellules du cancer de la prostate (le <strong>PSMA</strong>) à un atome radioactif, le <strong>lutétium 177</strong> : le rayonnement est ainsi délivré directement au contact des cellules visées.",
+        'lead' => "Le lutétium 177 PSMA (nom commercial <strong>Pluvicto</strong>) est un médicament de radiothérapie interne utilisé dans certains cancers de la prostate. Il associe une molécule qui reconnaît une protéine présente à la surface des cellules du cancer de la prostate (le <strong>PSMA</strong>) à un atome radioactif, le <strong>lutétium 177</strong>. Une fois fixé, le produit pénètre dans la cellule : le rayonnement est ainsi délivré au plus près des cellules visées.",
         'blocks' => [
             ['h' => "Pour quelle situation ce traitement est-il proposé ?", 'level' => 2, 'img' => 'lutetium-177-psma-mode-action', 'p' => [
                 "Pluvicto est proposé à des hommes atteints d'un <strong>cancer de la prostate avec métastases</strong>, qui progresse malgré l'hormonothérapie et une chimiothérapie. Avant le traitement, un examen d'imagerie (<strong>TEP-PSMA</strong>) vérifie que les lésions fixent bien le produit.",
@@ -175,7 +176,7 @@ return [
                 "Le produit s'élimine surtout par les urines : des protections souillées nécessitent une <strong>gestion particulière</strong>. Si vous en portez, même occasionnellement, parlez-en à l'équipe, si possible avant le traitement, et suivez ses recommandations.",
             ]],
             ['h' => "Pourquoi ces précautions ?", 'level' => 2, 'p' => [
-                "Les consignes sont des mesures de précaution, pas le signe d'un danger : le rayonnement diminue de jour en jour, car le lutétium 177 perd naturellement la moitié de sa radioactivité en <strong>environ 6,6 jours</strong> et, en plus, le corps l'élimine, surtout par les urines. Pour comprendre la justification de ces consignes et la notion de durée de restriction, consultez la page <a href=\"/patient\">Informations pour le patient et l'entourage</a>.",
+                "Les consignes sont des mesures de précaution, pas le signe d'un danger : le rayonnement diminue de jour en jour, car le lutétium 177 perd naturellement la moitié de sa radioactivité en <strong>environ 6,6 jours</strong> et, en plus, le corps l'élimine, surtout par les urines. Pour comprendre la justification de ces consignes et la notion de durée de restriction, consultez la fiche <a href=\"/patient/comprendre-les-consignes\">Comprendre les consignes</a>.",
             ]],
             ['h' => "Autres points à connaître", 'level' => 2, 'img' => 'lutetium-177-psma-parler-equipe', 'p' => [], 'ul' => [
                 "<strong>Urgence ou hospitalisation imprévue</strong> : dans les jours qui suivent, prévenez les soignants que vous avez reçu récemment un traitement par Pluvicto.",
@@ -199,7 +200,7 @@ return [
             ['label' => "Guide patient Pluvicto (PDF, diffusé sous l'autorité de l'ANSM)", 'url' => 'https://ansm.sante.fr/uploads/2025/09/29/20250929-marr-pluvicto-guide-patient.pdf'],
         ],
         'review' => [
-            "Sources : RCP français de l'EMA (PDF modifié le 18 novembre 2026) et guide patient Pluvicto diffusé sous l'autorité de l'ANSM (version 2.0, août 2025), reformulés. Corrections du Dr Bourre intégrées le 24 décembre 2026 ; validation finale à donner avant publication.",
+            "Sources : RCP français de l'EMA (PDF modifié le 18 novembre 2026) et guide patient Pluvicto diffusé sous l'autorité de l'ANSM (version 2.0, août 2025), reformulés. Validé par le Dr Bourre et publié le 24 décembre 2026.",
             "Écart volontaire avec le RCP et le guide : ils prévoient 6 administrations au plus ; la fiche n'indique pas de maximum (nouvelle série possible selon l'équipe).",
             "Les durées de restriction, de vie intime et de contraception du RCP et du guide ne sont volontairement pas reprises : elles sont données par l'équipe (calcul RadIV).",
             "Ne viennent ni du RCP ni du guide : retour le jour même ou courte hospitalisation, images après l'administration, mesure du débit de dose, protections urinaires, portiques et attestation, travail.",
@@ -241,7 +242,7 @@ return [
                 "suivre les consignes de l'équipe concernant les gestes d'hygiène du quotidien.",
             ]],
             ['h' => "Pourquoi ces précautions ?", 'level' => 2, 'p' => [
-                "Les consignes sont des mesures de précaution, pas le signe d'un danger : le rayonnement diminue de jour en jour, car le lutétium 177 perd naturellement la moitié de sa radioactivité en <strong>environ 6,6 jours</strong> et, en plus, le corps l'élimine, surtout par les urines. Pour comprendre la justification de ces consignes et la notion de durée de restriction, consultez la page <a href=\"/patient\">Informations pour le patient et l'entourage</a>.",
+                "Les consignes sont des mesures de précaution, pas le signe d'un danger : le rayonnement diminue de jour en jour, car le lutétium 177 perd naturellement la moitié de sa radioactivité en <strong>environ 6,6 jours</strong> et, en plus, le corps l'élimine, surtout par les urines. Pour comprendre la justification de ces consignes et la notion de durée de restriction, consultez la fiche <a href=\"/patient/comprendre-les-consignes\">Comprendre les consignes</a>.",
             ]],
             ['h' => "Grossesse, contraception et déplacements", 'level' => 2, 'p' => [], 'ul' => [
                 "<strong>Grossesse et allaitement</strong> : le traitement est contre-indiqué en cas de grossesse, et l'allaitement est à éviter ; si le traitement est nécessaire pendant l'allaitement, l'enfant doit être sevré. Parlez-en à l'équipe avant de commencer.",

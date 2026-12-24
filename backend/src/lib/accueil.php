@@ -134,7 +134,7 @@ function patient_html(): string
     }
     return page(
         'Radiothérapie interne (RIV) : fiches d\'information pour les patients et leurs proches',
-        'Fiches pour les patients et leurs proches après un traitement par radiothérapie interne : hyperthyroïdie, cancer de la thyroïde, consignes de radioprotection à la maison.',
+        'Fiches pour les patients et leurs proches après un traitement par radiothérapie interne : hyperthyroïdie, cancers de la thyroïde et de la prostate, radioprotection à la maison.',
         '<main class="page"><a class="retour" href="/">← Accueil</a><h1>Informations pour les patients et leurs proches</h1><p class="sous">Choisissez la fiche qui vous concerne.</p>' . "\n"
         . '<ul class="fiches">' . "\n" . $list . "</ul>\n"
         . '<p class="avis">Ces informations sont générales : <strong>suivez toujours les consignes données par votre équipe</strong> de médecine nucléaire.</p></main>'
