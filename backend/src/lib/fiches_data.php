@@ -30,11 +30,11 @@ return [
                 "Le traitement consiste le plus souvent en <strong>une prise unique par la bouche</strong> (gélule). Selon l'activité administrée et l'organisation du service, il se fait le plus souvent <strong>sans nuit d'hospitalisation</strong> : vous rentrez chez vous le jour même avec des consignes précises.",
                 "L'effet est <strong>progressif</strong> : il n'apparaît qu'au bout de plusieurs semaines, avec un suivi par prises de sang. Si l'hyperthyroïdie persiste, le traitement peut être renouvelé plusieurs mois plus tard. Après le traitement, la thyroïde peut devenir insuffisante ; un traitement par hormone thyroïdienne est alors prescrit, ce qui est fréquent et bien maîtrisé.",
             ]],
-            ['h' => "Avant le traitement", 'level' => 3, 'img' => 'iode-131-avant-traitement', 'p' => [
+            ['h' => "Avant le traitement", 'level' => 3, 'img' => 'iode-131-hyperthyroidie-avant-traitement', 'p' => [
                 "Dans certains cas, l'équipe vous indique que certains médicaments (notamment les antithyroïdiens) doivent être arrêtés quelque temps avant la prise. Elle peut aussi, selon votre situation, vous demander de suivre un <strong>régime pauvre en iode</strong>.",
                 "<strong>Examens avec produit de contraste iodé</strong> : ne réalisez pas d'examen avec injection de produit de contraste iodé (certains scanners, par exemple) avant le traitement, sans en avoir parlé à l'équipe : l'iode du produit de contraste empêche la thyroïde de fixer l'iode radioactif et réduit l'efficacité du traitement. Signalez aussi tout médicament ou produit contenant de l'iode.",
             ]],
-            ['h' => "Après la prise, à la maison", 'level' => 2, 'img' => 'iode-131-gestes-maison', 'p' => [
+            ['h' => "Après la prise, à la maison", 'level' => 2, 'img' => 'iode-131-hyperthyroidie-gestes-maison', 'p' => [
                 "Pendant les jours qui suivent, votre corps émet un faible rayonnement et élimine l'iode, surtout par les urines, mais aussi par la salive et la sueur. L'équipe de médecine nucléaire vous indique <strong>une durée de restriction de contact</strong>, adaptée à votre situation et à votre entourage (conjoint, enfants, femme enceinte, travail).",
             ], 'ul' => [
                 "garder de la distance avec les autres personnes, surtout les <strong>enfants</strong> et les <strong>femmes enceintes</strong> ;",
