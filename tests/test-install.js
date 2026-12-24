@@ -111,16 +111,21 @@ const msg = (html) => (html.match(/<p class="msg">([^<]*)</) || [])[1] || '';
   t('POST /api/calculate fonctionne (valeur de référence 38 j)', calc.ok === true && calc.recommendations_days.collegues_travail === 38);
   { const nk = await fetch(`${BASE}/api/calculate`, { method: 'POST', body: JSON.stringify({ isotope_code: 'radium223', dose_rate: 100, patient_size_cm: 150, calculation_mode: 'local' }) });
     t('appel extérieur sans clé d\'API accepté par défaut (clé facultative)', nk.status === 200 && (await nk.json()).ok === true); }
+  { // Page de garde
+    const garde = await fetch(`${BASE}/`); const gh = await garde.text();
+    t('page de garde à / : canonique, liens vers /calculateur et /patient ; choix des fiches et fiche générale servis', garde.status === 200 && gh.includes(`<link rel="canonical" href="${BASE}/" />`) && /href="\/calculateur"/.test(gh) && /href="\/patient"/.test(gh) && (await fetch(`${BASE}/patient`)).status === 200 && (await fetch(`${BASE}/patient/comprendre-les-consignes`)).status === 200);
+    const old = await fetch(`${BASE}/?isotope=psma_177lu`, { redirect: 'manual' });
+    t('ancien lien /?isotope=… redirigé vers /calculateur', old.status === 301 && /\/calculateur\?isotope=psma_177lu$/.test(old.headers.get('location') || '')); }
   { // Référencement : balises propres à l'adresse du site, plan du site, robots, cache
-    const hom = await fetch(`${BASE}/`); const html = await hom.text();
+    const hom = await fetch(`${BASE}/calculateur`); const html = await hom.text();
     const ld = (html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/) || [])[1]; let graph = [];
     try { graph = JSON.parse(ld)['@graph']; } catch (e) { /* signalé ci-dessous */ }
-    t('accueil : canonique absolue, og:url, og:image, nom du site (og:site_name)', hom.status === 200 && html.includes(`<link rel="canonical" href="${BASE}/" />`) && html.includes(`<meta property="og:url" content="${BASE}/" />`) && html.includes(`<meta property="og:image" content="${BASE}/og-image.png" />`) && /<meta property="og:site_name" content="127\.0\.0\.1" \/>/.test(html) && !html.includes('<!--SEO-HEAD-->'), html.slice(0, 200));
+    t('calculateur : canonique absolue, og:url, og:image, nom du site (og:site_name)', hom.status === 200 && html.includes(`<link rel="canonical" href="${BASE}/calculateur" />`) && html.includes(`<meta property="og:url" content="${BASE}/calculateur" />`) && html.includes(`<meta property="og:image" content="${BASE}/og-image.png" />`) && /<meta property="og:site_name" content="127\.0\.0\.1" \/>/.test(html) && !html.includes('<!--SEO-HEAD-->'), html.slice(0, 200));
     t('accueil : lien vers l\'outil de la SFMN (adresse par défaut du fichier HTML tant que SFMN_CALCULATOR_URL est absent)', html.includes('data-sfmn-link href="https://www.acoramen.net/index.php?option=com_evictionperiod&amp;Itemid=5141&amp;lang=fr"') && /La SFMN propose un outil en ligne pour les calculs/.test(html));
-    t('accueil : données structurées JSON-LD valides (WebSite, Person, WebApplication)', ['WebSite', 'Person', 'WebApplication'].every((ty) => graph.some((g) => g['@type'] === ty)) && graph.find((g) => g['@type'] === 'WebApplication').url === `${BASE}/` && graph.find((g) => g['@type'] === 'WebApplication').isAccessibleForFree === true);
-    const etag = hom.headers.get('etag'); const r304 = await fetch(`${BASE}/`, { headers: { 'If-None-Match': etag } }); const head = await fetch(`${BASE}/`, { method: 'HEAD' });
+    t('accueil : données structurées JSON-LD valides (WebSite, Person, WebApplication)', ['WebSite', 'Person', 'WebApplication'].every((ty) => graph.some((g) => g['@type'] === ty)) && graph.find((g) => g['@type'] === 'WebApplication').url === `${BASE}/calculateur` && graph.find((g) => g['@type'] === 'WebApplication').isAccessibleForFree === true);
+    const etag = hom.headers.get('etag'); const r304 = await fetch(`${BASE}/calculateur`, { headers: { 'If-None-Match': etag } }); const head = await fetch(`${BASE}/calculateur`, { method: 'HEAD' });
     t('accueil : ETag, cache public, réponse 304, HEAD sans corps', !!etag && /public/.test(hom.headers.get('cache-control') || '') && r304.status === 304 && head.status === 200 && (await head.text()) === '');
-    t('accueil identique à /index.html', (await (await fetch(`${BASE}/index.html`)).text()) === html);
+    t('page de garde identique à /index.html', (await (await fetch(`${BASE}/index.html`)).text()) === (await (await fetch(`${BASE}/`)).text()));
     const leg = await (await fetch(`${BASE}/legal`)).text(); const leg2 = await (await fetch(`${BASE}/mentions-legales.html`)).text();
     t('mentions légales : indexables, canonique absolue /legal', leg === leg2 && leg.includes(`<link rel="canonical" href="${BASE}/legal" />`) && /name="robots" content="index, follow"/.test(leg) && /<meta name="description"/.test(leg));
     const sm = await fetch(`${BASE}/sitemap.xml`); const smt = await sm.text();
@@ -167,7 +172,7 @@ const msg = (html) => (html.match(/<p class="msg">([^<]*)</) || [])[1] || '';
   const env2 = fs.readFileSync(path.join(WWW, 'backend/config/runtime.env'), 'utf8');
   t('champs du formulaire ne peuvent pas écraser le .env (site, Google, SMTP, dépôt)', !/evil/.test(env2) && env2.includes(`SITE_PUBLIC_URL="${BASE}"`) && env2.includes('ADMIN_GOOGLE_EMAILS="admin@example.org, second@example.org"') && env2.includes('SMTP_HOST="smtp.example.org"'));
   t('valeurs du .env reportées (arrondi, journal, limites, SFMN, proxies, rate-limit)', ['RESTRICTION_ROUNDING_MODE="floor"', 'MEASUREMENT_LOGGING_LEVEL="user"', 'LOGS_RETENTION_MONTHS="6"', 'LOGS_MAX_BYTES="3145728"', 'CALCULATE_RATE_LIMIT="33"', 'TRUSTED_PROXIES=""', 'RATE_LIMIT_BACKEND="file"', 'SFMN_CALCULATOR_URL="https://sfmn.example.org/calc"', 'CORE_GITHUB_REPO="acme/riv-core-prive"', 'CORE_GITHUB_TOKEN="ghp_privatecoretokenprivate12345"', 'ADMIN_UPDATE_ENABLED="true"', `SMTP_PASS='${SECRET_SMTP}'`].every((x) => env2.includes(x)), env2);
-  { const U = 'https://sfmn.example.org/calc'; const home2 = await (await fetch(`${BASE}/`)).text(); const leg2 = await (await fetch(`${BASE}/legal`)).text(); const pc = await (await fetch(`${BASE}/api/public-config`)).json();
+  { const U = 'https://sfmn.example.org/calc'; const home2 = await (await fetch(`${BASE}/calculateur`)).text(); const leg2 = await (await fetch(`${BASE}/legal`)).text(); const pc = await (await fetch(`${BASE}/api/public-config`)).json();
     t('lien vers l\'outil de la SFMN = SFMN_CALCULATOR_URL du .env (accueil, configuration publique)', home2.includes(`data-sfmn-link href="${U}"`) && pc.sfmn_tool_url === U, `${pc.sfmn_tool_url}`); }
   t('jeton saisi absent du disque', ![...(function* w(d) { for (const n of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, n.name); if (n.isDirectory()) yield* w(q); else yield q; } })(ENVDIR)].some((f) => fs.readFileSync(f).includes(TOKEN)));
   t('.env d\'origine intact (hors dossier public, conservé)', fs.readFileSync(ENVF, 'utf8') === baseEnv() && /n'a pas été modifié/.test(html.replace(/&#039;/g, "'")));

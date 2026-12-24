@@ -192,7 +192,8 @@ function flag_svg(string $code): string
 }
 
 // Adresse publique de la page d'accueil dans une langue.
-function home_path(string $lang): string { return $lang === 'fr' ? '/' : '/' . $lang . '/'; }
+// Adresse du calculateur dans une langue.
+function home_path(string $lang): string { return $lang === 'fr' ? \Radiv\Accueil\calc_path() : '/' . $lang . '/'; }
 
 // Sélecteur de langue (drapeaux, en haut à droite) : vide quand une seule langue est active.
 function switcher_html(string $current): string

@@ -32,16 +32,18 @@ function langues_card(string $csrf): string
     return $out . '</table><p><button type="submit">Enregistrer les langues</button></p></form></section>';
 }
 
-// Règles du .htaccess racine qui font passer l'accueil, /patient et /en/ /de/ par l'API PHP : mêmes blocs qu'install.php (vérifié par
+// Règles du .htaccess racine qui font passer l'accueil, /calculateur, /patient et /en/ /de/ par l'API PHP : mêmes blocs qu'install.php (vérifié par
 // tests/check-shared-code.js).
 function site_htaccess_blocks(): array
 {
     $seo = '# /seo (accueil, mentions légales et plan du site par l\'API PHP) v1';
     $patient = '# /patient (pages d\'information par l\'API PHP) v1';
     $langs = '# /langues (calculateur traduit par l\'API PHP) v1';
+    $calc = '# /calculateur (calculateur par l\'API PHP) v1';
     return [
         $seo => $seo . "\nRewriteEngine On\nRewriteRule ^(index\\.html)?$ api/index.php [L]\nRewriteRule ^mentions-legales\\.html$ api/index.php [L]\nRewriteRule ^sitemap\\.xml$ api/index.php [L]\n",
         $patient => $patient . "\nRewriteEngine On\nRewriteRule ^patient(\\.html|/.*)?$ api/index.php [L]\n",
+        $calc => $calc . "\nRewriteEngine On\nRewriteRule ^calculateur/?$ api/index.php [L]\n",
         $langs => $langs . "\nRewriteEngine On\nRewriteRule ^(en|de)/?$ api/index.php [L]\n",
     ];
 }

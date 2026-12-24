@@ -25,7 +25,7 @@ const IMAGES = [
     'lutetium-177-psma-deroulement' => "Schéma du traitement : des prises de sang avant et pendant le traitement, une administration dans une veine, un retour à la maison le jour même ou après une courte hospitalisation, une nouvelle administration environ toutes les 6 semaines. La tolérance et l'efficacité sont suivies pour adapter le traitement.",
     'lutetium-177-psma-dates-a-respecter' => "Schéma : votre traitement est préparé pour une date précise. Il est commandé à l'avance, spécialement pour vous ; sa radioactivité diminue en permanence ; il ne peut pas être conservé, même pour le lendemain. Respectez le planning établi avec l'équipe : être présent à tous les rendez-vous, faire les prises de sang et les examens aux dates demandées, prévenir l'équipe au plus tôt en cas d'empêchement.",
     'lutetium-177-psma-gestes-maison' => "Schéma des bons gestes à la maison : garder ses distances, surtout avec les enfants et les femmes enceintes, limiter les contacts prolongés, dormir séparément si l'équipe le demande, boire régulièrement, uriner assis et souvent, bien se laver les mains. Suivez la durée indiquée par votre équipe de médecine nucléaire.",
-    'lutetium-177-psma-parler-equipe' => "Schéma : parlez à l'équipe de fuites urinaires ou d'un besoin de protections, de vos médicaments et traitements en cours, d'une fatigue importante ou de fièvre, et de vos questions et doutes au quotidien.",
+    'lutetium-177-psma-parler-equipe' => "Schéma : ce qu'il faut signaler à l'équipe : fuites urinaires ou protections, fatigue importante ou fièvre, aide d'une autre personne au quotidien, médicaments en cours, contraception et vie intime, travail et déplacements. En cas d'urgence ou d'hospitalisation, signalez votre traitement récent.",
 ];
 
 // Date du texte d'une fiche (AAAA-MM-JJ), vide si absente ou invalide.
@@ -72,19 +72,6 @@ function published_list(): array
     return array_values(array_filter(all(), static fn (array $f): bool => published($f)));
 }
 
-// Liste des fiches publiées, en cartes, tout en haut de la page /patient : rien tant qu'aucune fiche n'est publiée.
-function index_html(): string
-{
-    $list = published_list();
-    if (!$list) return '';
-    $out = "<section class=\"choix\" aria-labelledby=\"choix-titre\">\n<h2 id=\"choix-titre\">Les consignes de votre traitement</h2>\n<p>Choisissez votre traitement pour lire les informations qui le concernent :</p>\n<ul class=\"fiches\">\n";
-    foreach ($list as $fiche) {
-        $label = (string) ($fiche['menu'] ?? $fiche['h1']);
-        $out .= '<li><a class="carte" href="/patient/' . esc((string) $fiche['slug']) . '"><strong>' . esc($label) . '</strong><small>' . esc((string) ($fiche['menu_description'] ?? $fiche['description'])) . "</small></a></li>\n";
-    }
-    return $out . "</ul>\n</section>\n";
-}
-
 function esc(string $text): string { return Contact\escape_html($text); }
 
 // Contenu (HTML) d'une fiche : introduction, sections, questions fréquentes. Les textes des données sont du HTML simple écrit par
@@ -111,7 +98,7 @@ function body_html(array $fiche): string
         $out .= "<h2 id=\"calcul\">Calculateur de durée de restriction</h2>\n"
             . '<p class="notice">Le calculateur est destiné aux <strong>professionnels de santé</strong>. Les consignes personnalisées vous sont données par votre équipe de médecine nucléaire : elles peuvent différer de celles de ce site, adaptées à votre situation particulière, et ce sont <strong>toujours les consignes de l\'équipe qui doivent être appliquées</strong>.</p>' . "\n<ul>";
         foreach ($fiche['calc'] as $calc) {
-            $out .= '<li><a href="/?isotope=' . esc(rawurlencode((string) $calc['code'])) . '">Ouvrir le calculateur : ' . esc((string) $calc['label']) . '</a> (professionnels de santé)</li>';
+            $out .= '<li><a href="' . \Radiv\Accueil\calc_path() . '?isotope=' . esc(rawurlencode((string) $calc['code'])) . '">Ouvrir le calculateur : ' . esc((string) $calc['label']) . '</a> (professionnels de santé)</li>';
         }
         $out .= "</ul>\n";
     }

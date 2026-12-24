@@ -36,19 +36,21 @@ install.php, update.php   installation web (seule méthode) et mise à jour de s
 
 | Fichier | Description |
 |---|---|
-| `index.html` | Application principale : saisie dosimétrique, calcul des consignes, résultat interactif. |
+| `/` (sans fichier) | **Page de garde**, écrite par `backend/src/lib/accueil.php` : « Je suis soignant » (calculateur, et liens vers ses langues actives) ou « Je suis patient ou proche » (fiches). |
+| `/patient` (sans fichier) | **Choix de la fiche** (`accueil.php`) : la fiche générale d'abord, puis les fiches publiées, avec titre, sous-titre et vignette du champ `tile` de `fiches_data.php` (`public/img/tuile-*.webp`). |
+| `index.html` | Calculateur (`/calculateur`) : saisie dosimétrique, calcul des consignes, résultat interactif. |
 | `print.html` | Version imprimable A4 du résultat (PDF, image, copie). |
 | `xplore.html` | Page de téléchargement des modèles Xplore RIS (questionnaire QUDEM + insertion automatique). |
 | `contact.html` | Formulaire de contact protégé par ALTCHA (anti-robots local), envoi email côté backend. |
 | `img/*.webp` | Illustrations de la page `/patient` et des fiches (textes alternatifs : `IMAGES` dans `fiches.php`) (images WebP, dossier autorisé dans la liste blanche de l'installeur, de `update.php` et de `/auth` : `public/img/<nom-en-minuscules>.webp` uniquement). Générées par IA, retouchées (pas de valeur chiffrée, frise sans numéros de jour, pastilles « À limiter »), mentionnées dans les mentions légales. |
-| `patient.html` | Page grand public (`/patient`, ancienne adresse `/informations` redirigée en 301) : explications pour les patients et l'entourage (restriction de contact, contamination, origine des calculs). Indexable, servie par le backend comme l'accueil (balises propres à l'adresse du site) ; l'accueil, destiné aux professionnels, y renvoie par un bandeau en haut de page. Fiches par radiopharmaceutique (`/patient/<produit>`) : publiées ou en **brouillon** (l'état est le champ `status` ; aujourd'hui les deux fiches de l'iode 131 (hyperthyroïdie, cancer de la thyroïde) sont publiées, Pluvicto et Lutathera restent en brouillon), non publiées (contenu dans `backend/src/lib/fiches_data.php`, rendu `fiches.php`), relues dans l'onglet **Fiches** de `/auth` (chaque fiche renvoie vers le calculateur de l'accueil, isotope présélectionné par `/?isotope=<code>` : hyperthyroïdie → `iode131_benin`, cancer de la thyroïde → `iode131_0_fixation` ; les fiches ne donnent aucune durée ni consigne chiffrée) (aperçu avec bandeau « brouillon » et points à vérifier, jamais indexable). **Publication** = passer `status` à `'published'` dans `fiches_data.php` : la fiche est alors servie à `/patient/<produit>` (canonique, FAQ structurée, plan du site) et listée sur la page `/patient` (qui n'affiche aucune liste tant qu'aucune fiche n'est publiée). Testé par `test-fiches-publish.js`. |
+| `patient.html` | Fiche générale « Comprendre les consignes » (`/patient/comprendre-les-consignes` ; l'ancienne adresse `/informations` est redirigée en 301 vers `/patient`) : explications pour les patients et l'entourage (restriction de contact, contamination, origine des calculs). Indexable, servie par le backend (balises propres à l'adresse du site) ; le calculateur, destiné aux professionnels, renvoie vers `/patient` par un bandeau en haut de page. Fiches par radiopharmaceutique (`/patient/<produit>`) : publiées ou en **brouillon** (l'état est le champ `status` ; aujourd'hui les deux fiches de l'iode 131 (hyperthyroïdie, cancer de la thyroïde) sont publiées, Pluvicto et Lutathera restent en brouillon), non publiées (contenu dans `backend/src/lib/fiches_data.php`, rendu `fiches.php`), relues dans l'onglet **Fiches** de `/auth` (chaque fiche renvoie vers le calculateur, isotope présélectionné par `/calculateur?isotope=<code>` ; les anciens liens `/?isotope=<code>` sont redirigés : hyperthyroïdie → `iode131_benin`, cancer de la thyroïde → `iode131_0_fixation` ; les fiches ne donnent aucune durée ni consigne chiffrée) (aperçu avec bandeau « brouillon » et points à vérifier, jamais indexable). **Publication** = passer `status` à `'published'` dans `fiches_data.php` : la fiche est alors servie à `/patient/<produit>` (canonique, FAQ structurée, plan du site) et listée sur la page `/patient`. Testé par `test-fiches-publish.js`. |
 | `mentions-legales.html` | Mentions légales (éditeur : Dr Jean Cyril Bourre, médecin nucléaire, hébergeur O2SWITCH), conditions générales d'utilisation (absence de garantie de justesse et de disponibilité, recours à l'intelligence artificielle : création du site, jamais les calculs) et protection des données (RGPD) : la section RGPD est générée depuis `GET /api/config` et `GET /api/public-config`, reste donc correcte sans édition manuelle si la configuration change. |
 | `api-fonctionnement.html` | Documentation publique du contrat API ; les tableaux des isotopes et des scénarios sont lus en direct sur `GET /api/config` (rien à maintenir à la main). |
 | `test-api.html` | Page de test manuel des endpoints API. |
 | `config.js` | Configuration runtime (URLs API/site) générée par `install.php` (jamais écrasée par les mises à jour). |
 | `vendor/` | Polices et bibliothèques d'impression hébergées sur le site (aucun CDN ; licences dans `vendor/LICENSES.txt`). |
 | `downloads/` | Modèles Xplore à importer dans un RIS Xplore (voir `xplore.html`). |
-| `robots.txt` | Autorise l'indexation de la page d'accueil uniquement (voir [Référencement](#référencement)). |
+| `robots.txt` | Autorise l'indexation des pages publiques (voir [Référencement](#référencement)). |
 
 `install.php` ajoute dans `.htaccess` des raccourcis sans `.html` pour ces pages : `/legal`, `/contact`, `/print`, `/doc` (→ `api-fonctionnement.html`),
 `/test-api`, `/xplore`. La consultation des mesures n'a plus de page statique : elle fait partie
@@ -58,19 +60,19 @@ de l'administration du site, derrière la connexion Google (voir [Administration
 
 ## Référencement
 
-Deux pages sont indexables : l'accueil (`/`) et les mentions légales (`/legal`). Toutes les autres portent `<meta name="robots" content="noindex, nofollow">`
-(aide patient, contact, impression, documentation de l'API, page de test, modèles Xplore) : cela bloque l'indexation même si un lien
+Pages indexables : la page de garde (`/`), le calculateur (`/calculateur`, `/en/`, `/de/`), le choix des fiches (`/patient`), les fiches (`/patient/…`) et les mentions légales (`/legal`). Toutes les autres portent `<meta name="robots" content="noindex, nofollow">`
+(contact, impression, documentation de l'API, page de test, modèles Xplore) : cela bloque l'indexation même si un lien
 externe pointait vers elles, et elles ne sont liées depuis aucune page publique.
 
 - **Balises dépendant de l'adresse du site, rendues par le backend** : l'adresse du site n'étant connue qu'à l'installation, `index.html` et
   `mentions-legales.html` contiennent un repère `<!--SEO-HEAD-->` que `backend/src/lib/seo.php` remplace à la volée, d'après `SITE_PUBLIC_URL` : **adresse canonique
-  absolue** (`/` et `/legal`), `og:url`, `og:site_name`, `og:image` / `twitter:image` (`/og-image.png`, 1200×630), **données structurées JSON-LD** (`WebSite`,
-  `Person` (éditeur), `WebApplication` pour l'accueil avec `dateModified` = date de la version installée, `WebPage` pour les mentions légales) et **nom du site dans
+  absolue** (propre à chaque page), `og:url`, `og:site_name`, `og:image` / `twitter:image` (`/og-image.png`, 1200×630), **données structurées JSON-LD** (`WebSite`,
+  `Person` (éditeur), `WebApplication` pour le calculateur avec `dateModified` = date de la version installée, `WebPage` pour les autres pages) et **nom du site dans
   `og:site_name`** dès le HTML (sans attendre le JavaScript). Réponses avec `ETag`, `Cache-Control: public, max-age=300` et `304`. Si l'adresse du site n'est pas configurée
   ou si le fichier manque, la page est servie telle quelle (aucune erreur visible).
 - **Fiches patient** (`/patient/<fiche>`) : auteur et date du texte affichés en bas de page et repris dans le JSON-LD et le plan du site, image de partage du site. La date est le champ `updated` de
   `fiches_data.php` : à changer seulement quand le texte de la fiche change.
-- **`sitemap.xml`** est servi par le backend (accueil, informations et mentions légales, avec leur date de dernière modification) ; `install.php` en écrit aussi une version statique
+- **`sitemap.xml`** est servi par le backend (toutes les pages indexables, avec leur date de dernière modification) ; `install.php` en écrit aussi une version statique
   de repli.
 - **`robots.txt`** : tout est autorisé sauf `/api/` (les deux adresses `/api/config` et `/api/public-config` restent lisibles, y compris avec `?lang=…` pour `/en/` et `/de/`, pour que les robots puissent afficher la
   page) et `/downloads/` (modèles XML). L'adresse de l'administration n'y figure volontairement pas : le fichier est public. La ligne `Sitemap:` est ajoutée à
@@ -79,8 +81,9 @@ externe pointait vers elles, et elles ne sont liées depuis aucune page publique
   Les polices et bibliothèques sont hébergées par le site (aucune requête vers un tiers). Une adresse `www` ↔ sans `www` redirige vers l'adresse officielle
   (301) quand `SITE_PUBLIC_URL` commence par `www.`.
 - **Activation** : ces règles sont des blocs du `.htaccess` racine (`# /seo …`, `# Compression et cache v1`) ajoutés par `install.php`. Sur un site déjà installé,
-  **ouvrir l'onglet Site de `/auth`** ajoute les règles qui manquent pour l'accueil, `/patient` et `/en/` `/de/` (le reste du fichier n'est pas touché) ; **lancer `update.php` une fois**
-  (réparation idempotente) ajoute tous les blocs, compression et cache compris. Sans eux, le site fonctionne comme avant (accueil statique, sans canonique absolue).
+  **ouvrir l'onglet Site de `/auth`** ajoute les règles qui manquent pour l'accueil, `/calculateur`, `/patient` et `/en/` `/de/` (le reste du fichier n'est pas touché) ; **lancer `update.php` une fois**
+  (réparation idempotente) ajoute tous les blocs, compression et cache compris. Sans eux, le site fonctionne comme avant (calculateur à l'adresse `/`, sans canonique absolue).
+- **Passage à la page de garde** : tant que la règle `# /calculateur … v1` (`RewriteRule ^calculateur/?$ api/index.php [L]`) manque dans le `.htaccess`, le calculateur reste à l'adresse `/` et tous les liens y mènent ; la page de garde apparaît dès que la règle est ajoutée (`Accueil\ready()`). Les adresses de l'API ne changent pas.
 
 **Important** : ces mécanismes agissent sur l'indexation *future*. Ils ne retirent pas une page déjà indexée : en cas de doute, vérifiez la Google Search Console du
 domaine et demandez une suppression manuelle si nécessaire.
@@ -427,7 +430,7 @@ Après la déconnexion, la page affiche un lien « Se reconnecter ».
 
 **Déroulement d'une mise à jour** : (1) le commit demandé (tag, branche ou SHA ; un tag validé est recommandé) est résolu en SHA exact ; (2) l'archive ZIP est téléchargée dans `backend/data/var/tmp/` (20 Mo maximum) ; (3) tout est validé **avant la moindre écriture sur le site** : dossier racine correspondant au SHA, aucun chemin `..`, absolu ou lien symbolique (l'archive entière est refusée), tailles et nombre de fichiers plafonnés, seuls les fichiers de la liste blanche sont extraits (jamais `.env`, `.htaccess` racine, `config.js`, `sitemap.xml`, `api/backend.php`, `backend/config/`, `backend/data/`, `tests/`), syntaxe de chaque fichier PHP contrôlée, version cible capable de se mettre elle-même à jour (sinon refusée) ; (4) la version en place est sauvegardée (une génération) ; (5) les fichiers sont remplacés un par un par renommage atomique (le code du backend d'abord, la façade `api/index.php` en dernier) ; (6) l'API est interrogée : **si elle ne répond pas correctement, l'ancienne version est rétablie automatiquement** ; (7) l'archive et les fichiers de préparation sont supprimés (même en cas d'échec), l'opération est journalisée (`backend/data/logs/updates.jsonl`) et un e-mail est envoyé à `CONTACT_DEST` si le SMTP est configuré. « Rétablir la version précédente » restaure la sauvegarde.
 
-Limites : le `.htaccess` racine (seules les règles de l'accueil, de `/patient` et de `/en/` `/de/` sont ajoutées par l'onglet Site si elles manquent), `config.js`, `sitemap.xml` et `api/backend.php` restent gérés par `install.php` (et réparés au besoin par `update.php`) ; l'extension PHP `zip` est requise (la page l'indique) ; la première installation se fait par `install.php` (voir plus haut), la connexion Google n'existant pas encore à ce stade ; la lecture d'un mois de mesures charge le fichier en mémoire (d'où l'intérêt de `LOGS_MAX_BYTES` et `LOGS_RETENTION_MONTHS` sur un petit hébergement).
+Limites : le `.htaccess` racine (seules les règles de l'accueil, de `/calculateur`, de `/patient` et de `/en/` `/de/` sont ajoutées par l'onglet Site si elles manquent), `config.js`, `sitemap.xml` et `api/backend.php` restent gérés par `install.php` (et réparés au besoin par `update.php`) ; l'extension PHP `zip` est requise (la page l'indique) ; la première installation se fait par `install.php` (voir plus haut), la connexion Google n'existant pas encore à ce stade ; la lecture d'un mois de mesures charge le fichier en mémoire (d'où l'intérêt de `LOGS_MAX_BYTES` et `LOGS_RETENTION_MONTHS` sur un petit hébergement).
 
 Vérification : `tests/test-admin-site.js` (112 contrôles : connexion refusée/acceptée, PKCE, CSRF, connexion ancienne, mesures et export CSV avec valeurs hostiles, jeton invalide/valide/du `.env`, archives piégées, retour arrière automatique et manuel, fichiers hors liste blanche, jeton jamais écrit ni transmis au téléchargement, anciennes adresses `/api/admin/*` en 404) contre un site déployé sous Apache et `tests/fake-services.js` (faux Google + faux GitHub) ; les archives de test sont fabriquées par `tests/make-fixtures.php`.
 
@@ -439,11 +442,11 @@ Un bouton rend la page `/xplore` (`xplore.html`) et les fichiers `downloads/*.xm
 
 Deux interrupteurs, mémorisés dans `data/var/maintenance.json` (créer ou supprimer ce fichier par FTP a le même effet si `/auth` est inaccessible ; `{"mode":"site"}` ou `{"mode":"full"}`) :
 
-- **Maintenance** : la page d'accueil (`/`) répond 503 (`Retry-After: 3600`, `noindex`) et n'affiche que « Site en maintenance » avec le lien vers l'outil de la SFMN (`SFMN_CALCULATOR_URL`) ; l'API continue de fonctionner. Si l'accueil est servi sans passer par PHP (blocs `.htaccess` SEO absents), `/api/config` annonce `maintenance` et `app.js` affiche le même avis en plein écran.
+- **Maintenance** : la page de garde (`/`) et le calculateur (`/calculateur`) répondent 503 (`Retry-After: 3600`, `noindex`) et n'affichent que « Site en maintenance » avec le lien vers l'outil de la SFMN (`SFMN_CALCULATOR_URL`) ; l'API continue de fonctionner. Si l'accueil est servi sans passer par PHP (blocs `.htaccess` SEO absents), `/api/config` annonce `maintenance` et `app.js` affiche le même avis en plein écran.
 - **Maintenance complète** : en plus, `POST /api/calculate` répond 503 avec `{"ok":false,"error":{"code":"MAINTENANCE",…}}`.
 - **Contact** : dans les deux cas, l'avis de maintenance renvoie vers le formulaire de contact (`contact.html`), dont l'envoi (`POST /api/contact`) reste disponible.
 
-**Page d'attente de l'accueil** : `index.html` s'ouvre sur un avis de maintenance quasi vide (le calculateur est masqué par une feuille de style en ligne) ; un script en ligne interroge `/api/config` et ne retire l'avis qu'une fois le site confirmé en service. API injoignable ou en maintenance : l'avis reste. Le bloc est balisé `<!--MAINTENANCE-GATE-->` (la page de test SFMN de l'administration le retire).
+**Page d'attente du calculateur** : `index.html` s'ouvre sur un avis de maintenance quasi vide (le calculateur est masqué par une feuille de style en ligne) ; un script en ligne interroge `/api/config` et ne retire l'avis qu'une fois le site confirmé en service. API injoignable ou en maintenance : l'avis reste. Le bloc est balisé `<!--MAINTENANCE-GATE-->` (la page de test SFMN de l'administration le retire).
 
 **Onglet Radiv (`/auth/radiv`)** : le site lui-même (sa page d'accueil, `index.html` + `app.js`, donc toujours à jour sans maintenance propre à cette vue) affiché dans l'administration, derrière la session. Ses appels passent par `/auth/radiv/api/*` (même origine exigée), qui ne dépendent pas de la maintenance : l'administrateur peut donc utiliser le calculateur **même en maintenance complète**, quand l'API publique répond 503. Ni avis de maintenance, ni mesure enregistrée.
 

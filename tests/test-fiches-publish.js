@@ -18,9 +18,10 @@ const start = async (tmp) => {
   const original = fs.readFileSync(dataFile, 'utf8');
   // 1. État du dépôt : les deux fiches de l'iode 131 sont publiées, Pluvicto et Lutathera en brouillon
   let srv = await start(tmp);
-  let idx = await (await fetch(`${BASE}/patient`)).text();
-  t('page /patient : avis « calculateur destiné aux professionnels de santé » en haut, consignes de l\'équipe', /class="notice"[^>]*>[\s\S]{0,200}professionnels de santé[\s\S]{0,300}consignes données par votre équipe/.test(idx));
-  t('fiches publiées listées (iode : hyperthyroïdie, cancer) ; brouillons (lutétium) ni listés ni liés', /Les consignes de votre traitement/.test(idx) && /href="\/patient\/iode-131-hyperthyroidie"/.test(idx) && /href="\/patient\/iode-131-cancer-thyroide"/.test(idx) && !/lutetium-177/.test(idx) && !/<!--FICHES-->/.test(idx) && idx.indexOf('Les consignes de votre traitement') < idx.indexOf('<section class="bloc">'));
+  const calcUrl = () => fetch(`${BASE}/patient/iode-131-hyperthyroidie`).then((r) => r.text()).then((h) => (h.match(/href="([^"]*)\?isotope=/) || [])[1]);
+  let idx = await (await fetch(`${BASE}/patient`)).text(); const gen = await (await fetch(`${BASE}/patient/comprendre-les-consignes`)).text();
+  t('fiche générale : avis « calculateur destiné aux professionnels de santé » en haut, consignes de l\'équipe', /class="notice"[^>]*>[\s\S]{0,200}professionnels de santé[\s\S]{0,300}consignes données par votre équipe/.test(gen));
+  t('fiches publiées listées (iode : hyperthyroïdie, cancer) ; brouillons (lutétium) ni listés ni liés', /href="\/patient\/iode-131-hyperthyroidie"/.test(idx) && /href="\/patient\/iode-131-cancer-thyroide"/.test(idx) && !/lutetium-177/.test(idx) && idx.indexOf('/patient/comprendre-les-consignes') < idx.indexOf('/patient/iode-131'));
   t('brouillon : /patient/lutetium-177-psma répond 404', (await fetch(`${BASE}/patient/lutetium-177-psma`)).status === 404);
   const io = await (await fetch(`${BASE}/patient/iode-131-hyperthyroidie`)).text(); const ld = JSON.parse(io.match(/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'][0];
   t('fiche : auteur et date affichés, repris dans les données structurées', /Rédigé par le Dr Jean Cyril Bourre, médecin nucléaire\. Dernière mise à jour : <time datetime="2026-11-25">25 novembre 2026<\/time>/.test(io) && ld.author.name === 'Jean Cyril Bourre' && ld.dateModified === '2026-11-25');
@@ -28,6 +29,12 @@ const start = async (tmp) => {
   t('fiche : trois illustrations servies, avec texte alternatif', figs.length === 3 && (await Promise.all(figs.map(async (m) => { const r = await fetch(BASE + m[1]); return r.status === 200 && (await r.arrayBuffer()).byteLength > 10000; }))).every(Boolean));
   t('fiche : image de partage', io.includes(`property="og:image" content="${BASE}/og-image.png"`) && /twitter:card" content="summary_large_image"/.test(io));
   t('plan du site : date du texte pour les deux fiches', ((await (await fetch(`${BASE}/sitemap.xml`)).text()).match(/<lastmod>2026-11-25<\/lastmod>/g) || []).length === 2);
+  // Site mis à jour avant l'ajout de la règle /calculateur au .htaccess : le calculateur reste à l'adresse /, aucun lien vers une page introuvable
+  t('règle présente : lien des fiches vers /calculateur', (await calcUrl()) === '/calculateur');
+  fs.writeFileSync(path.join(tmp, 'public/.htaccess'), 'RewriteEngine On\n');
+  const old = await (await fetch(`${BASE}/`)).text(); const oldGen = await (await fetch(`${BASE}/patient/comprendre-les-consignes`)).text(); const oldSm = await (await fetch(`${BASE}/sitemap.xml`)).text();
+  t('règle /calculateur absente du .htaccess : calculateur à /, liens et canonique vers /', /id="resultsBody"/.test(old) && old.includes(`<link rel="canonical" href="${BASE}/" />`) && (await calcUrl()) === '/' && !/\/calculateur/.test(oldGen + oldSm) && (oldSm.match(new RegExp(`<loc>${BASE}/</loc>`, 'g')) || []).length === 1);
+  fs.rmSync(path.join(tmp, 'public/.htaccess'));
   srv.kill(); await new Promise((r) => setTimeout(r, 300));
   // 2. On publie en plus la fiche « Pluvicto » (Lutathera reste en brouillon)
   const published = original.replace(/('slug' => 'lutetium-177-psma',[\s\S]*?'status' => )'draft'/, "$1'published'");
@@ -35,7 +42,7 @@ const start = async (tmp) => {
   fs.writeFileSync(dataFile, published);
   srv = await start(tmp);
   idx = await (await fetch(`${BASE}/patient`)).text();
-  t('trois fiches publiées listées sur /patient avec leur lien', /Les consignes de votre traitement/.test(idx) && /href="\/patient\/lutetium-177-psma"/.test(idx) && /href="\/patient\/iode-131-hyperthyroidie"/.test(idx) && /href="\/patient\/iode-131-cancer-thyroide"/.test(idx));
+  t('trois fiches publiées listées sur /patient avec leur lien', /href="\/patient\/lutetium-177-psma"/.test(idx) && /href="\/patient\/iode-131-hyperthyroidie"/.test(idx) && /href="\/patient\/iode-131-cancer-thyroide"/.test(idx));
   t('fiche en brouillon (Lutathera) : ni listée ni liée', !/lutetium-177-dotatate/.test(idx));
   const fr = await fetch(`${BASE}/patient/lutetium-177-psma`); const html = await fr.text();
   t('fiche publiée : 200, indexable, canonique absolue, FAQ structurée', fr.status === 200 && !/noindex/.test(html) && /rel="canonical" href="[^"]+\/patient\/lutetium-177-psma"/.test(html) && /FAQPage/.test(html));

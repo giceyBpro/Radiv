@@ -13,6 +13,7 @@ if (!defined('RADIV_ENTRY')) { http_response_code(404); exit; } // jamais exécu
 return [
     [
         'slug' => 'iode-131-hyperthyroidie',
+        'tile' => ["Hyperthyroïdie", "Traitement par iode 131", 'tuile-hyperthyroidie'],
         'menu' => "Iode 131 : hyperthyroïdie",
         'menu_description' => "Consignes après un traitement d'une hyperthyroïdie par iode radioactif.",
         'status' => 'published',
@@ -73,6 +74,7 @@ return [
     ],
     [
         'slug' => 'iode-131-cancer-thyroide',
+        'tile' => ["Cancer de la thyroïde", "Traitement par iode 131", 'tuile-cancer-thyroide'],
         'menu' => "Iode 131 : cancer de la thyroïde",
         'menu_description' => "Consignes après un traitement d'un cancer de la thyroïde par iode radioactif.",
         'status' => 'published',
@@ -133,6 +135,7 @@ return [
     ],
     [
         'slug' => 'lutetium-177-psma',
+        'tile' => ["Cancer de la prostate", "Lutétium 177 PSMA (Pluvicto)", 'tuile-cancer-prostate'],
         'menu' => "Lutétium 177 PSMA (Pluvicto)",
         'menu_description' => "Consignes après un traitement d'un cancer de la prostate.",
         'status' => 'draft',
@@ -204,6 +207,7 @@ return [
     ],
     [
         'slug' => 'lutetium-177-dotatate',
+        'tile' => ["Tumeurs neuroendocrines", "Lutétium 177 DOTATATE (Lutathera)", ''],
         'menu' => "Lutétium 177 DOTATATE (Lutathera)",
         'menu_description' => "Consignes après un traitement d'une tumeur neuroendocrine.",
         'status' => 'draft',

@@ -27,7 +27,7 @@ t(`${shared.length} fonctions communes identiques dans install.php et update.php
 // Blocs du .htaccess réparés par /auth (admin_langues.php) : identiques à ceux d'install.php
 const blocks = JSON.parse(execFileSync('php', ['-r', `${fn(inst, 'htaccess_blocks')}\n${fn(rd('backend/src/lib/admin_langues.php'), 'site_htaccess_blocks')}
 $i = htaccess_blocks('https://exemple.fr', null); $s = site_htaccess_blocks(); echo json_encode(array(count($s), array_keys(array_filter($s, function ($b, $m) use ($i) { return !isset($i[$m]) || $i[$m] !== $b; }, ARRAY_FILTER_USE_BOTH))));`]).toString());
-t('règles du site réparées par /auth (/seo, /patient, /langues) identiques à install.php', blocks[0] === 3 && blocks[1].length === 0, JSON.stringify(blocks));
+t('règles du site réparées par /auth (/seo, /patient, /calculateur, /langues) identiques à install.php', blocks[0] === 4 && blocks[1].length === 0, JSON.stringify(blocks));
 
 const layout = (text) => (text.match(/^\$RUNTIME_LAYOUT = <<<'LAYOUT'\n[\s\S]*?^LAYOUT;\n/m) || [''])[0];
 t('description de runtime.env ($RUNTIME_LAYOUT) identique dans install.php et update.php', layout(inst) !== '' && layout(inst) === layout(upd));
