@@ -24,6 +24,8 @@ const start = async (tmp) => {
   t('brouillon : /patient/lutetium-177-psma répond 404', (await fetch(`${BASE}/patient/lutetium-177-psma`)).status === 404);
   const io = await (await fetch(`${BASE}/patient/iode-131-hyperthyroidie`)).text(); const ld = JSON.parse(io.match(/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'][0];
   t('fiche : auteur et date affichés, repris dans les données structurées', /Rédigé par le Dr Jean Cyril Bourre, médecin nucléaire\. Dernière mise à jour : <time datetime="2026-11-25">25 novembre 2026<\/time>/.test(io) && ld.author.name === 'Jean Cyril Bourre' && ld.dateModified === '2026-11-25');
+  const figs = [...io.matchAll(/<img src="(\/img\/[^"]+)"[^>]* alt="([^"]{40,})"/g)];
+  t('fiche : trois illustrations servies, avec texte alternatif', figs.length === 3 && (await Promise.all(figs.map(async (m) => { const r = await fetch(BASE + m[1]); return r.status === 200 && (await r.arrayBuffer()).byteLength > 10000; }))).every(Boolean));
   t('fiche : image de partage', io.includes(`property="og:image" content="${BASE}/og-image.png"`) && /twitter:card" content="summary_large_image"/.test(io));
   t('plan du site : date du texte pour les deux fiches', ((await (await fetch(`${BASE}/sitemap.xml`)).text()).match(/<lastmod>2026-11-25<\/lastmod>/g) || []).length === 2);
   srv.kill(); await new Promise((r) => setTimeout(r, 300));
