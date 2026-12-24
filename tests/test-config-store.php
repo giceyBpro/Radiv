@@ -1,5 +1,5 @@
 <?php
-// Réglages par défaut (conservation des journaux) et cache de résultats SFMN. php tests/test-config-store.php
+// Réglages par défaut (conservation des journaux), limites par adresse, journal des mesures. php tests/test-config-store.php
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 putenv('RATE_LIMIT_BACKEND=file');
@@ -27,11 +27,17 @@ $check('journaux et état sous DATA_DIR', Radiv\Config\logs_dir() === '/srv/donn
 putenv('DATA_DIR');
 $check('web_root = dossier qui contient le backend (sans façade)', Radiv\Config\web_root() === dirname($backend));
 
-$key = hash('sha256', 'test-' . bin2hex(random_bytes(4)));
-$check('cache: clé inconnue → null', Radiv\Store\result_get($key) === null);
-Radiv\Store\result_set($key, ['ok' => true, 'rows' => [1, 2]]);
-$check('cache: résultat relu à l\'identique', Radiv\Store\result_get($key) === ['ok' => true, 'rows' => [1, 2]]);
-@unlink(Radiv\Config\var_dir() . '/result-cache.json');
+// Limites par adresse : une IPv6 compte pour son bloc /64, une IPv4 pour elle-même
+$check('IPv6 : même /64 → même compteur', Radiv\Store\rate_key('2001:db8:1:2:aaaa::1') === '2001:db8:1:2::/64' && Radiv\Store\rate_key('2001:DB8:1:2:ffff:ffff:ffff:ffff') === '2001:db8:1:2::/64');
+$check('IPv6 : autre /64 → autre compteur', Radiv\Store\rate_key('2001:db8:1:3::1') === '2001:db8:1:3::/64');
+$check('IPv4, IPv4 écrite en IPv6, autres clés', Radiv\Store\rate_key('203.0.113.7') === '203.0.113.7' && Radiv\Store\rate_key('::ffff:203.0.113.7') === '203.0.113.7' && Radiv\Store\rate_key('p:abc') === 'p:abc' && Radiv\Store\rate_key('all') === 'all');
+$rateData = sys_get_temp_dir() . '/radiv-test-rate-' . bin2hex(random_bytes(3));
+putenv('DATA_DIR=' . $rateData);
+$accepted = static function (string $prefix): int { $n = 0; for ($i = 1; $i <= 90; $i++) $n += Radiv\Store\rate_limit_hit('essai', $prefix . $i, 60) ? 1 : 0; return $n; };
+$check('90 appels depuis 90 adresses d\'un même /64 : 60 acceptés', $accepted('2001:db8:9:9::') === 60);
+$check('90 appels depuis 90 IPv4 différentes : tous acceptés', $accepted('198.51.100.') === 90);
+exec('rm -rf ' . escapeshellarg($rateData));
+putenv('DATA_DIR');
 
 // Journal des mesures : le doublon exact ip_geo.ip n'est pas écrit, mais les lectures le retrouvent à l'identique
 $tmpData = sys_get_temp_dir() . '/radiv-test-logs-' . bin2hex(random_bytes(3));

@@ -28,15 +28,21 @@ function use_apcu(): bool
     return $cached = ($wanted !== 'file' && $available);
 }
 
-function backend_name(): string
+// Clé de comptage d'une adresse : une IPv6 compte pour son bloc /64, qu'un seul abonné possède en entier (il peut changer d'adresse à
+// chaque requête). IPv4, identifiant de fournisseur... : inchangés.
+function rate_key(string $key): string
 {
-    return use_apcu() ? 'apcu' : 'file';
+    if (filter_var($key, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) === false) return $key;
+    $bin = (string) inet_pton($key);
+    if (str_starts_with($bin, str_repeat("\0", 10) . "\xff\xff")) return (string) inet_ntop(substr($bin, 12)); // IPv4 écrite en IPv6
+    return inet_ntop(substr($bin, 0, 8) . str_repeat("\0", 8)) . '/64';
 }
 
 // Fenêtre fixe d'une minute à partir de la première requête:
 // les $max premières requêtes passent, les suivantes sont refusées jusqu'à l'expiration.
 function rate_limit_hit(string $bucket, string $key, int $max, int $windowSeconds = 60): bool
 {
+    $key = rate_key($key);
     if (use_apcu()) {
         $k = "radiv:rl:{$bucket}:{$key}";
         if (apcu_add($k, 1, $windowSeconds)) return $max >= 1;
@@ -90,40 +96,6 @@ function geo_set(string $ip, array $geo): void
         while (count($table) > GEO_CACHE_MAX) { // le plus ancien d'abord (ordre d'insertion)
             unset($table[array_key_first($table)]);
         }
-        return [$table, null];
-    }, null);
-}
-
-// Cache de résultats SFMN (entrées identiques → même résultat) : limite les interrogations du site distant.
-const RESULT_TTL_SECONDS = 600;
-const RESULT_CACHE_MAX = 300;
-
-function result_get(string $key): ?array
-{
-    if (use_apcu()) {
-        $hit = apcu_fetch("radiv:res:{$key}", $ok);
-        return $ok && is_array($hit) ? $hit : null;
-    }
-    $result = null;
-    with_json_file('result-cache.json', static function (array $table) use ($key, &$result): array {
-        $entry = $table[$key] ?? null;
-        if ($entry && time() - ($entry['at'] ?? 0) < RESULT_TTL_SECONDS) $result = $entry['value'];
-        return [$table, null];
-    }, true);
-    return $result;
-}
-
-function result_set(string $key, array $value): void
-{
-    if (use_apcu()) {
-        apcu_store("radiv:res:{$key}", $value, RESULT_TTL_SECONDS);
-        return;
-    }
-    with_json_file('result-cache.json', static function (array $table) use ($key, $value): array {
-        $now = time();
-        $table = array_filter($table, static fn ($e) => $now - ($e['at'] ?? 0) < RESULT_TTL_SECONDS);
-        $table[$key] = ['at' => $now, 'value' => $value];
-        while (count($table) > RESULT_CACHE_MAX) unset($table[array_key_first($table)]);
         return [$table, null];
     }, null);
 }

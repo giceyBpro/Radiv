@@ -86,6 +86,32 @@ t('…la structure des réponses reste compatible (ligne de plus seulement)', te
 r = candidate((d) => edit(d, 'src/physics.php', 'function decay_fraction', "function leak() { return shell_exec('id'); }\nfunction decay_fraction"));
 t('appel système → analyse statique bloquante, candidat non exécuté', r.verdict === 'bloquant' && test(r, 'securite').status === 'fail' && test(r, 'chargement').status === 'fail' && !test(r, 'resultats'), r.headline);
 t('…application refusée', php('apply').ok === false);
+// Mêmes appels écrits autrement : tous refusés, avec le fichier et la ligne.
+const evasions = {
+  'nom complet \\exec()': "return \\exec('id');",
+  'fonction jamais citée dans la liste': "return proc_nice(1);",
+  'variable qui porte le nom': "$f = strrev('cexe'); return $f('id');",
+  'nom passé en texte à array_map': "return array_map('exec', ['id']);",
+  'expression appelée': "return ('ex' . 'ec')('id');",
+  'élément de tableau appelé': "$t = ['a' => strrev('cexe')]; return $t['a']('id');",
+  'écriture par \\file_put_contents': "return \\file_put_contents('/tmp/x', 'x');",
+  'écriture par error_log': "return error_log('x', 3, '/tmp/x');",
+  'objet qui écrit un fichier': "return new \\SplFileObject('/tmp/x', 'w');",
+  'objet désigné par une variable': "$c = strrev('tcejbOeliFlpS'); return new $c('/tmp/x', 'w');",
+  'lecture d\'une adresse web': "return file_get_contents('https://exemple.org/x');",
+  'fonction du site': "return \\Radiv\\Config\\env('SMTP_PASS');",
+};
+for (const [name, code] of Object.entries(evasions)) {
+  r = candidate((d) => edit(d, 'src/physics.php', 'function decay_fraction', `function leak() { ${code} }\nfunction decay_fraction`));
+  t(`refusé : ${name}`, test(r, 'securite').status === 'fail' && test(r, 'securite').details.every((l) => /^src\/physics\.php ligne \d+ : /.test(l)) && !test(r, 'resultats'), JSON.stringify(test(r, 'securite')));
+}
+r = candidate((d) => edit(d, 'src/physics.php', '\nif (!defined', '\nuse function exec as e;\nif (!defined'));
+t('refusé : import renommé (use function exec as e)', test(r, 'securite').status === 'fail', JSON.stringify(test(r, 'securite')));
+r = candidate((d) => fs.appendFileSync(path.join(d, 'src/bootstrap.php'), "\nrequire '/tmp/autre.php';\n"));
+t('refusé : bootstrap.php qui charge un autre fichier', test(r, 'securite').status === 'fail' && /bootstrap\.php ligne \d+ : inclusion/.test(test(r, 'securite').details.join()), JSON.stringify(test(r, 'securite')));
+// À l'inverse, du code de calcul ordinaire reste accepté.
+r = candidate((d) => edit(d, 'src/physics.php', 'function decay_fraction', "function sain(array $a) { $g = static fn ($x) => sqrt($x) + \\intdiv(7, 2); usort($a, fn ($x, $y) => $x <=> $y); if ($a[0] === 'link') throw new \\InvalidArgumentException('Donnée invalide.'); return array_map($g, $a) + ['file' => $g(4)]; }\nfunction decay_fraction"));
+t('code de calcul ordinaire (fonctions locales, maths, exception) accepté', test(r, 'securite').status === 'ok', JSON.stringify(test(r, 'securite')));
 
 // 4. Fonction attendue par le site manquante
 r = candidate((d) => edit(d, 'src/compat.php', 'function js_number_to_string(', 'function js_number_to_text('));

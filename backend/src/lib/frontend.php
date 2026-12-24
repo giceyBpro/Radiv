@@ -32,7 +32,6 @@ function config(bool $sfmn, bool $announceMaintenance = true): array
         // Page de test de l'administration seulement : l'API publique ne connaît qu'un calcul.
         'calculation_modes' => ['local', 'sfmn'],
         'default_calculation_mode' => 'sfmn',
-        'sfmn_calculator_url' => Config\env('SFMN_CALCULATOR_URL'),
     ] : []);
 }
 
