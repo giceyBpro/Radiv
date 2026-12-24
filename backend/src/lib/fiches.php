@@ -81,6 +81,30 @@ function images(array $fiche): array
     return array_values(array_map(static fn (string $n): string => '/img/' . $n . '.webp', $names));
 }
 
+// Fiche générale : adresses de ses illustrations dans patient.html (série avec un patient) => même illustration avec une patiente
+// (public/img/<nom>-patiente.webp, 1152 × 864). Vide si une seule manque : jamais deux personnes différentes sur la même page.
+function patiente_images(string $html): array
+{
+    preg_match_all('#<img src="(/img/[a-z0-9-]+)\.webp"#', $html, $m);
+    $map = [];
+    foreach (array_unique($m[1]) as $base) {
+        if (!is_file(rtrim(Config\web_root(), '/') . $base . '-patiente.webp')) return [];
+        $map[$base . '.webp'] = $base . '-patiente.webp';
+    }
+    return $map;
+}
+
+// La même page avec les illustrations de la patiente (adresses, dimensions et texte alternatif de la première image).
+function with_patiente(string $html): string
+{
+    $map = patiente_images($html);
+    if (!$map) return $html;
+    return strtr($html, $map + [
+        'width="1448" height="1086"' => 'width="1152" height="864"',
+        'un patient sort du service de médecine nucléaire, entouré de ses proches. Pendant quelques jours, il émet' => 'une patiente sort du service de médecine nucléaire, entourée de ses proches. Pendant quelques jours, elle émet',
+    ]);
+}
+
 // Liens vers les autres pages d'information, en bas de chaque fiche (jamais un brouillon). $slug : page affichée.
 function others_html(string $slug): string
 {

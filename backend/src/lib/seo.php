@@ -22,6 +22,8 @@ const PAGES = [
     '/legal' => ['mentions-legales.html', '0.3', 'yearly', 'Mentions légales, conditions d\'utilisation et données personnelles'],
 ];
 
+const GENERALE = '/patient/comprendre-les-consignes';
+
 // Adresse demandée => adresse publique de la page (ou null si ce n'est pas une page gérée ici).
 function page_for_path(string $path): ?string
 {
@@ -56,6 +58,8 @@ function render(string $publicPath, string $lang = 'fr'): ?string
     // (avis + style qui masque la page, levé par un script) est retiré, pour que les robots sans JavaScript lisent le vrai contenu.
     $html = (string) preg_replace('#<!--MAINTENANCE-GATE-->.*?<!--/MAINTENANCE-GATE-->#s', '', $html);
     if (str_contains($html, '<!--FICHES-->')) $html = str_replace('<!--FICHES-->', \Radiv\Fiches\others_html('comprendre-les-consignes'), $html);
+    // Fiche générale : illustrations avec un patient ou avec une patiente, tirées au sort une fois pour toute la page à chaque ouverture.
+    if ($publicPath === GENERALE && random_int(0, 1) === 1) $html = \Radiv\Fiches\with_patiente($html);
     $html = str_replace('href="/calculateur"', 'href="' . \Radiv\Accueil\calc_path() . '"', $html);
     // Calculateur : langue demandée (textes traduits, sélecteur de drapeaux) ; les autres pages restent en français.
     if ($publicPath === '/calculateur') $html = \Radiv\I18n\render_home($html, $lang);
@@ -189,6 +193,13 @@ function sitemap(): ?string
     foreach (PAGES as $path => [$file, $priority, $freq]) {
         $full = $file === '' ? __DIR__ . '/accueil.php' : rtrim(Config\web_root(), '/') . '/' . $file;
         if (!is_file($full) || ($path === '/' && !\Radiv\Accueil\ready())) continue;
+        // Fiche générale : les deux séries d'illustrations (la page n'en montre qu'une à la fois).
+        $images = '';
+        if ($path === GENERALE) {
+            $html = (string) @file_get_contents($full);
+            preg_match_all('#<img src="(/img/[a-z0-9-]+\.webp)"#', $html, $m);
+            foreach (array_merge($m[1], array_values(\Radiv\Fiches\patiente_images($html))) as $img) $images .= '    <image:image><image:loc>' . esc($site . $img) . '</image:loc></image:image>' . "\n";
+        }
         // Le calculateur existe dans chaque langue active du calculateur, avec les liens « hreflang » vers les autres versions.
         foreach ($path === '/calculateur' ? $langs : ['fr'] as $code) {
             $alt = '';
@@ -197,7 +208,7 @@ function sitemap(): ?string
             }
             $out .= '  <url>' . "\n" . '    <loc>' . esc($site . ($path === '/calculateur' ? \Radiv\I18n\home_path($code) : $path)) . '</loc>' . "\n" . $alt
                 . '    <lastmod>' . gmdate('Y-m-d', (int) filemtime($full)) . '</lastmod>' . "\n"
-                . '    <changefreq>' . $freq . '</changefreq>' . "\n" . '    <priority>' . $priority . '</priority>' . "\n" . '  </url>' . "\n";
+                . '    <changefreq>' . $freq . '</changefreq>' . "\n" . '    <priority>' . $priority . '</priority>' . "\n" . $images . '  </url>' . "\n";
         }
     }
     foreach (\Radiv\Fiches\published_list() as $fiche) {
@@ -210,7 +221,7 @@ function sitemap(): ?string
 }
 
 // Envoie une réponse mise en cache côté navigateur (ETag, 304). $body null = rien à servir (la requête continue vers le 404 général).
-function send(string $contentType, ?string $body, bool $headOnly): bool
+function send(string $contentType, ?string $body, bool $headOnly, string $cache = 'public, max-age=300'): bool
 {
     if ($body === null) return false;
     $etag = '"' . substr(sha1($body), 0, 24) . '"';
@@ -218,7 +229,7 @@ function send(string $contentType, ?string $body, bool $headOnly): bool
     foreach (['Access-Control-Allow-Origin', 'Access-Control-Allow-Headers', 'Access-Control-Allow-Methods', 'Referrer-Policy', 'Strict-Transport-Security'] as $h) header_remove($h);
     header('Referrer-Policy: strict-origin-when-cross-origin');
     header('Content-Type: ' . $contentType);
-    header('Cache-Control: public, max-age=300');
+    header('Cache-Control: ' . $cache);
     header('Vary: Accept-Encoding');
     header('ETag: ' . $etag);
     if (($_SERVER['HTTP_IF_NONE_MATCH'] ?? '') === $etag) {
@@ -267,7 +278,8 @@ function handle(string $method, string $path): bool
         if ($fiche !== null) return counted('/patient/' . $fiche['slug'], $method, send('text/html; charset=utf-8', render_fiche($fiche), $method === 'HEAD'));
         $page = page_for_path($path);
         if ($page === null) return false;
-        return counted($page, $method, send('text/html; charset=utf-8', render($page), $method === 'HEAD'));
+        // Fiche générale : redemandée à chaque ouverture, sinon le navigateur garderait la même série d'illustrations.
+        return counted($page, $method, send('text/html; charset=utf-8', render($page), $method === 'HEAD', $page === GENERALE ? 'private, no-cache' : 'public, max-age=300'));
     } catch (\Throwable $e) {
         error_log('[SEO] ' . get_class($e) . ': ' . $e->getMessage());
         return false;
