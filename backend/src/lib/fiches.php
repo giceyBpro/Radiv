@@ -74,6 +74,23 @@ function published_list(): array
     return array_values(array_filter(all(), static fn (array $f): bool => published($f)));
 }
 
+// Adresses des illustrations d'une fiche.
+function images(array $fiche): array
+{
+    $names = array_filter(array_column($fiche['blocks'], 'img'), static fn (string $n): bool => isset(IMAGES[$n]));
+    return array_values(array_map(static fn (string $n): string => '/img/' . $n . '.webp', $names));
+}
+
+// Liens vers les autres pages d'information, en bas de chaque fiche (jamais un brouillon). $slug : page affichée.
+function others_html(string $slug): string
+{
+    $links = $slug === 'comprendre-les-consignes' ? '' : '<li><a href="/patient/comprendre-les-consignes">Comprendre les consignes de radioprotection</a> (tous les traitements)</li>';
+    foreach (published_list() as $f) {
+        if ($f['slug'] !== $slug) $links .= '<li><a href="/patient/' . esc($f['slug']) . '">' . esc($f['tile'][0]) . '</a> (' . esc(mb_strtolower(mb_substr($f['tile'][1], 0, 1)) . mb_substr($f['tile'][1], 1)) . ')</li>';
+    }
+    return $links === '' ? '' : "<h2>Autres fiches d'information</h2>\n<ul>" . $links . "</ul>\n";
+}
+
 function esc(string $text): string { return Contact\escape_html($text); }
 
 // Contenu (HTML) d'une fiche : introduction, sections, questions fréquentes. Les textes des données sont du HTML simple écrit par
@@ -159,7 +176,7 @@ a{color:var(--link)}a:focus-visible{outline:3px solid #1637b8;outline-offset:2px
 {$banner}<div class="links"><a href="/patient">← Informations pour le patient et l'entourage</a></div>
 <h1>{$h1}</h1>
 HTML
-        . body_html($fiche) . author_html($fiche)
+        . body_html($fiche) . others_html((string) $fiche['slug']) . author_html($fiche)
         . '<p class="small">Ces informations sont générales et <strong>indicatives</strong> : l\'équipe de médecine nucléaire peut donner des consignes différentes, adaptées au contexte particulier d\'un patient : <strong>ce sont les consignes de l\'équipe qui sont à appliquer</strong>. En cas de doute, contactez-la. <a href="/legal">Mentions légales</a></p>'
         . $review . "\n</main>\n</body>\n</html>\n";
 }

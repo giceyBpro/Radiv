@@ -75,7 +75,7 @@ a:focus-visible{outline:3px solid #10223f;outline-offset:3px}
 .soignant{background:#dceaff}.patient{background:#dcf3ee}
 .btn{display:inline-block;padding:14px 26px;border-radius:12px;background:#1c4fb0;color:#fff;font-size:18px;font-weight:700;text-decoration:none}
 .btn::after{content:"";position:absolute;inset:0}.patient .btn{background:#0c6b62}.moitie:hover .btn{text-decoration:underline}
-.langues{position:relative;z-index:1;margin-top:16px;display:flex;gap:18px}.langues a{display:inline-flex;align-items:center;gap:7px;padding:6px 0;color:#1c4fb0;font-size:16px}
+.langues{position:relative;z-index:1;margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;gap:2px 18px}.patient .langues a{color:#0c6b62}.langues a{display:inline-flex;align-items:center;gap:7px;padding:6px 0;color:#1c4fb0;font-size:16px}
 .page{width:100%;max-width:1060px;margin:0 auto;padding:8px 24px 36px}.page h1{margin:12px 0 6px;font-size:30px;line-height:1.2;text-wrap:balance}
 .retour{color:#1c4fb0;font-weight:600;display:inline-block;padding:6px 0}.sous{margin:0 0 24px;font-size:18px;color:#46566d}
 .fiches{list-style:none;margin:0;padding:0;border:1px solid #b9ddd6;border-radius:16px;overflow:hidden}
@@ -109,15 +109,17 @@ function home_html(): string
         if ($code === 'fr') continue;
         $langs .= '<a href="' . I18n\home_path($code) . '" hreflang="' . $code . '" lang="' . $code . '">' . I18n\flag_svg($code) . esc(I18n\ALL[$code][0]) . '</a>';
     }
+    $fiches = '';
+    foreach (Fiches\published_list() as $f) $fiches .= '<a href="/patient/' . esc($f['slug']) . '">' . esc($f['tile'][0]) . '</a>';
     return page(
-        'Radiothérapie interne (RIV) : calculateur et informations patient sur la radioprotection',
+        'Radiothérapie interne (RIV) : calculateur et fiches patient',
         'Après une radiothérapie interne (iode 131, lutétium 177, radium 223) : calculateur des durées de restriction de contact pour les soignants, fiches d\'information pour les patients.',
         '<div class="intro"><h1>Après une radiothérapie interne vectorisée</h1><p>Comprendre et appliquer les consignes de radioprotection</p></div>' . "\n"
         . '<main class="choix">' . "\n"
         . '<section class="moitie soignant">' . picture('tuile-soignants', 425, 295) . '<h2>Je suis soignant</h2><p>Calculer la durée de restriction de contact et imprimer les consignes du patient.</p>'
         . '<a class="btn" href="' . calc_path() . '">Ouvrir le calculateur</a>' . ($langs !== '' ? '<div class="langues">' . $langs . '</div>' : '') . "</section>\n"
         . '<section class="moitie patient">' . picture('tuile-patients', 800, 500) . '<h2>Je suis patient ou proche</h2><p>Comprendre votre traitement et les précautions à la maison.</p>'
-        . '<a class="btn" href="/patient">Voir les fiches</a></section>' . "\n</main>"
+        . '<a class="btn" href="/patient">Voir les fiches</a>' . ($fiches !== '' ? '<div class="langues">' . $fiches . '</div>' : '') . '</section>' . "\n</main>"
     );
 }
 
@@ -133,8 +135,8 @@ function patient_html(): string
         $list .= $item('/patient/' . $fiche['slug'], $title, $text, $image);
     }
     return page(
-        'Radiothérapie interne (RIV) : fiches d\'information pour les patients et leurs proches',
-        'Fiches pour les patients et leurs proches après un traitement par radiothérapie interne : hyperthyroïdie, cancers de la thyroïde et de la prostate, radioprotection à la maison.',
+        'Radiothérapie interne : fiches pour patients et proches',
+        'Fiches pour les patients et leurs proches après une radiothérapie interne : hyperthyroïdie, cancers de la thyroïde et de la prostate, précautions à la maison.',
         '<main class="page"><a class="retour" href="/">← Accueil</a><h1>Informations pour les patients et leurs proches</h1><p class="sous">Choisissez la fiche qui vous concerne.</p>' . "\n"
         . '<ul class="fiches">' . "\n" . $list . "</ul>\n"
         . '<p class="avis">Ces informations sont générales : <strong>suivez toujours les consignes données par votre équipe</strong> de médecine nucléaire.</p></main>'

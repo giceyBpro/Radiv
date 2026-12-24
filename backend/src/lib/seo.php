@@ -18,7 +18,7 @@ const PAGES = [
     '/' => ['', '1.0', 'monthly', 'Radiothérapie interne vectorisée (RIV) : calculateur et informations patient'],
     '/calculateur' => ['index.html', '1.0', 'monthly'],
     '/patient' => ['', '0.9', 'monthly', 'Informations pour les patients et leurs proches'],
-    '/patient/comprendre-les-consignes' => ['patient.html', '0.8', 'monthly', 'Informations pour le patient et l\'entourage après une radiothérapie interne vectorisée (RIV)'],
+    '/patient/comprendre-les-consignes' => ['patient.html', '0.9', 'monthly', 'Informations pour le patient et l\'entourage après une radiothérapie interne vectorisée (RIV)'],
     '/legal' => ['mentions-legales.html', '0.3', 'yearly', 'Mentions légales, conditions d\'utilisation et données personnelles'],
 ];
 
@@ -55,6 +55,7 @@ function render(string $publicPath, string $lang = 'fr'): ?string
     // Ici le site est en service (en maintenance, app.php répond avant d'arriver ici) : le « portail » de maintenance de l'accueil
     // (avis + style qui masque la page, levé par un script) est retiré, pour que les robots sans JavaScript lisent le vrai contenu.
     $html = (string) preg_replace('#<!--MAINTENANCE-GATE-->.*?<!--/MAINTENANCE-GATE-->#s', '', $html);
+    if (str_contains($html, '<!--FICHES-->')) $html = str_replace('<!--FICHES-->', \Radiv\Fiches\others_html('comprendre-les-consignes'), $html);
     $html = str_replace('href="/calculateur"', 'href="' . \Radiv\Accueil\calc_path() . '"', $html);
     // Calculateur : langue demandée (textes traduits, sélecteur de drapeaux) ; les autres pages restent en français.
     if ($publicPath === '/calculateur') $html = \Radiv\I18n\render_home($html, $lang);
@@ -101,12 +102,16 @@ function render_fiche(array $fiche): string
     if ($site === '' || preg_match('#^https?://[^/\s]+$#', $site) !== 1) return $html;
     $url = $site . '/patient/' . $fiche['slug'];
     $updated = \Radiv\Fiches\updated($fiche);
+    $images = array_map(static fn (string $img): string => $site . $img, \Radiv\Fiches\images($fiche));
     $image = $site . '/og-image.png'; // image de partage commune à tout le site (1200 × 630)
     $name = Config\site_name();
     $graph = [
-        ['@type' => 'WebPage', '@id' => $url . '#page', 'url' => $url, 'name' => (string) $fiche['h1'], 'description' => (string) $fiche['description'], 'inLanguage' => 'fr',
+        ['@type' => 'MedicalWebPage', '@id' => $url . '#page', 'url' => $url, 'name' => (string) $fiche['h1'], 'description' => (string) $fiche['description'], 'inLanguage' => 'fr',
          'isPartOf' => ['@type' => 'WebSite', '@id' => $site . '/#website', 'url' => $site . '/', 'name' => $name],
-         'author' => \Radiv\Fiches\AUTHOR, 'publisher' => \Radiv\Fiches\AUTHOR] + ($updated !== '' ? ['dateModified' => $updated] : []),
+         'author' => \Radiv\Fiches\AUTHOR, 'publisher' => \Radiv\Fiches\AUTHOR] + ($updated !== '' ? ['dateModified' => $updated, 'lastReviewed' => $updated] : [])
+         + ['about' => ['@type' => 'MedicalCondition', 'name' => (string) $fiche['tile'][0]], 'audience' => ['@type' => 'MedicalAudience', 'audienceType' => 'Patient'], 'breadcrumb' => ['@id' => $url . '#fil']]
+         + ($images ? ['image' => $images] : []),
+        breadcrumb($site, $url, (string) $fiche['tile'][0]),
     ];
     if (!empty($fiche['faq'])) {
         $graph[] = ['@type' => 'FAQPage', 'mainEntity' => array_map(static fn (array $qa): array => [
@@ -126,6 +131,14 @@ function render_fiche(array $fiche): string
         . '<meta property="og:description" content="' . esc((string) $fiche['description']) . '" />' . "\n"
         . '<script type="application/ld+json">' . json_encode(['@context' => 'https://schema.org', '@graph' => $graph], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) . '</script>' . "\n";
     return str_replace('</head>', $head . '</head>', $html);
+}
+
+// Fil d'Ariane : Accueil > Informations patients > page.
+function breadcrumb(string $site, string $url, string $name): array
+{
+    $items = [[$site . '/', 'Accueil'], [$site . '/patient', 'Informations patients'], [$url, $name]];
+    return ['@type' => 'BreadcrumbList', '@id' => $url . '#fil', 'itemListElement' => array_map(
+        static fn (int $i, array $it): array => ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $it[1], 'item' => $it[0]], array_keys($items), $items)];
 }
 
 // Liens « hreflang » entre les versions du calculateur (langues actives du calculateur) ; rien tant que seul le français est actif.
@@ -161,6 +174,7 @@ function json_ld(string $publicPath, string $site, string $url, string $name, st
             '@type' => 'WebPage', '@id' => $url . '#page', 'url' => $url, 'name' => PAGES[$publicPath][3] ?? 'Mentions légales, conditions d\'utilisation et données personnelles',
             'inLanguage' => 'fr', 'isPartOf' => ['@id' => $site . '/#website'], 'dateModified' => $modified !== '' ? $modified : null,
         ], static fn ($v) => $v !== null);
+        if ($publicPath === '/patient/comprendre-les-consignes') $graph[] = breadcrumb($site, $url, 'Comprendre les consignes');
     }
     return (string) json_encode(['@context' => 'https://schema.org', '@graph' => $graph], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
 }
@@ -170,7 +184,7 @@ function sitemap(): ?string
 {
     $site = Config\site_public_url();
     if ($site === '' || preg_match('#^https?://[^/\s]+$#', $site) !== 1) return null;
-    $out = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' . "\n";
+    $out = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">' . "\n";
     $langs = \Radiv\I18n\enabled('site');
     foreach (PAGES as $path => [$file, $priority, $freq]) {
         $full = $file === '' ? __DIR__ . '/accueil.php' : rtrim(Config\web_root(), '/') . '/' . $file;
@@ -187,9 +201,10 @@ function sitemap(): ?string
         }
     }
     foreach (\Radiv\Fiches\published_list() as $fiche) {
+        $images = implode('', array_map(static fn (string $img): string => '    <image:image><image:loc>' . esc($site . $img) . '</image:loc></image:image>' . "\n", \Radiv\Fiches\images($fiche)));
         $out .= '  <url>' . "\n" . '    <loc>' . esc($site . '/patient/' . $fiche['slug']) . '</loc>' . "\n"
             . (\Radiv\Fiches\updated($fiche) !== '' ? '    <lastmod>' . \Radiv\Fiches\updated($fiche) . '</lastmod>' . "\n" : '')
-            . '    <changefreq>monthly</changefreq>' . "\n" . '    <priority>0.7</priority>' . "\n" . '  </url>' . "\n";
+            . '    <changefreq>monthly</changefreq>' . "\n" . '    <priority>0.9</priority>' . "\n" . $images . '  </url>' . "\n";
     }
     return $out . '</urlset>' . "\n";
 }
@@ -216,6 +231,13 @@ function send(string $contentType, ?string $body, bool $headOnly): bool
     return true;
 }
 
+// Compte l'affichage d'une page envoyée (totaux anonymes, voir pageviews.php).
+function counted(string $page, string $method, bool $sent): bool
+{
+    if ($sent && $method === 'GET') \Radiv\PageViews\record($page);
+    return $sent;
+}
+
 // Point d'entrée de app.php : true si la requête a été traitée.
 function handle(string $method, string $path): bool
 {
@@ -239,13 +261,13 @@ function handle(string $method, string $path): bool
         }
         // Calculateur dans une autre langue (/en/, /de/) : seulement si la langue est active pour le calculateur, sinon 404 comme une adresse inconnue.
         if (preg_match('#^/([a-z]{2})/?$#', $path, $l) === 1 && $l[1] !== 'fr' && isset(\Radiv\I18n\ALL[$l[1]]) && !in_array($l[1], \Radiv\I18n\PRINT_ONLY, true)) {
-            return \Radiv\I18n\site_enabled($l[1]) && send('text/html; charset=utf-8', render('/calculateur', $l[1]), $method === 'HEAD');
+            return \Radiv\I18n\site_enabled($l[1]) && counted('/calculateur', $method, send('text/html; charset=utf-8', render('/calculateur', $l[1]), $method === 'HEAD'));
         }
         $fiche = fiche_for_path($path);
-        if ($fiche !== null) return send('text/html; charset=utf-8', render_fiche($fiche), $method === 'HEAD');
+        if ($fiche !== null) return counted('/patient/' . $fiche['slug'], $method, send('text/html; charset=utf-8', render_fiche($fiche), $method === 'HEAD'));
         $page = page_for_path($path);
         if ($page === null) return false;
-        return send('text/html; charset=utf-8', render($page), $method === 'HEAD');
+        return counted($page, $method, send('text/html; charset=utf-8', render($page), $method === 'HEAD'));
     } catch (\Throwable $e) {
         error_log('[SEO] ' . get_class($e) . ': ' . $e->getMessage());
         return false;

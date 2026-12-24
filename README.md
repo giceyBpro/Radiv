@@ -71,7 +71,8 @@ externe pointait vers elles, et elles ne sont liées depuis aucune page publique
   `og:site_name`** dès le HTML (sans attendre le JavaScript). Réponses avec `ETag`, `Cache-Control: public, max-age=300` et `304`. Si l'adresse du site n'est pas configurée
   ou si le fichier manque, la page est servie telle quelle (aucune erreur visible).
 - **Fiches patient** (`/patient/<fiche>`) : auteur et date du texte affichés en bas de page et repris dans le JSON-LD et le plan du site, image de partage du site. La date est le champ `updated` de
-  `fiches_data.php` : à changer seulement quand le texte de la fiche change.
+  `fiches_data.php` : à changer seulement quand le texte de la fiche change. Référencement : `MedicalWebPage` (maladie, public « Patient », date de relecture, images), fil d'Ariane, titres de 60 caractères au plus,
+  illustrations dans le plan du site, liens entre les fiches (« Autres fiches d'information ») et depuis la page de garde.
 - **`sitemap.xml`** est servi par le backend (toutes les pages indexables, avec leur date de dernière modification) ; `install.php` en écrit aussi une version statique
   de repli.
 - **`robots.txt`** : tout est autorisé sauf `/api/` (les deux adresses `/api/config` et `/api/public-config` restent lisibles, y compris avec `?lang=…` pour `/en/` et `/de/`, pour que les robots puissent afficher la
@@ -231,6 +232,8 @@ défaut = 12 mois ; `0` = rétention illimitée.
 Ces deux réglages sont reflétés automatiquement sur `mentions-legales.html` (via
 `GET /api/public-config`) : la section protection des données décrit toujours l'état réel
 de la configuration, sans édition manuelle à chaque changement de `.env`.
+
+**Affichages des pages (« Informations patient »)** : l'onglet Mesures a deux vues, **Calculs (soignants)** et **Informations patient** (`?view=patient`). La seconde compte les affichages de la liste des fiches et de chaque fiche, les arrivées depuis un moteur de recherche et les passages de robots, par jour ou par mois (`backend/src/lib/pageviews.php`). Le comptage est **anonyme** : seuls des totaux par jour et par page sont écrits dans `data/var/pages-AAAA-MM.json`, sans adresse IP, cookie ni information sur le visiteur (mentions légales à jour) ; il ne dépend pas de `MEASUREMENT_LOGGING_LEVEL` et n'est pas purgé. Une page relue depuis le cache du navigateur (5 minutes) n'est pas comptée. Testé par `test-admin-login.js`.
 
 **Consultation** : réservée à l'administration du site, derrière la connexion Google de la page
 `/auth` (onglet « Mesures », voir [Administration](#administration-du-site-auth--connexion-google-mesures-mises-à-jour)).
