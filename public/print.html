@@ -272,7 +272,7 @@
       const now = new Date();
       const showCopyright = (owner) => { document.getElementById('copyrightText').textContent = `© ${now.getFullYear()} ${owner}`; };
       showCopyright(COPYRIGHT_OWNER);
-      const raw = localStorage.getItem('radioprotection_print_payload') || sessionStorage.getItem('radioprotection_print_payload');
+      const raw = localStorage.getItem('radioprotection_print_payload');
       payload = raw ? JSON.parse(raw) : null;
       // Propriétaire lu à chaud côté serveur (backend/config/runtime.env); config.js sert de repli. Langues proposées par le serveur pour la page imprimable.
       fetch(`${API}/public-config`)

@@ -128,16 +128,6 @@
       margin-bottom: 6px;
     }
 
-    .pair {
-      display: grid;
-      grid-template-columns: 180px 1fr;
-      gap: 8px;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-
-    .pair:last-child { margin-bottom: 0; }
-
     input[type="text"], input[type="number"], select {
       width: 100%;
       border: 1.5px solid var(--field-border);
@@ -197,17 +187,6 @@
       font-weight: 700;
     }
 
-    .opt-preview {
-      min-height: 42px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 8px 12px;
-      border-bottom: 1px solid var(--border);
-      font-size: 15px;
-    }
-
-    .source-box,
     .note,
     .error {
       margin-top: 10px;
@@ -216,7 +195,6 @@
       font-size: 14px;
     }
 
-    .source-box,
     .note {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -465,12 +443,6 @@
     }
     a.inline-link:hover { text-decoration: underline; }
 
-    a.fake-link {
-      color: var(--link);
-      text-decoration: underline;
-      cursor: default;
-    }
-
     .quick-actions {
       margin-top: 14px;
       display: flex;
@@ -635,11 +607,6 @@
       }
 
       table.results td.conditions { width: auto; }
-
-      .pair {
-        grid-template-columns: 1fr;
-        gap: 4px;
-      }
     }
   </style>
 <!--MAINTENANCE-GATE--><style id="rivGate">body>*:not(#maintenanceNotice){display:none!important}#maintenanceNotice{min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box;text-align:center;background:#f5f7fa;color:#1d2733;font:16px/1.5 system-ui,sans-serif}#maintenanceNotice div{max-width:560px;padding:28px;background:#fff;border:1px solid #d5dde6;border-radius:12px}#maintenanceNotice h1{margin-top:0;font-size:1.5rem}#maintenanceNotice a{color:#0b5cad;font-weight:600}</style><!--/MAINTENANCE-GATE-->
@@ -873,6 +840,6 @@
         .catch(function () { /* injoignable : l'avis reste affiché */ });
     })();
   </script><!--/MAINTENANCE-GATE-->
-  <script src="app.js?v=e6390bc6"></script>
+  <script src="app.js?v=4c55cb5e"></script>
 </body>
 </html>

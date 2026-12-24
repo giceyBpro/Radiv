@@ -217,32 +217,6 @@ function read_file(string $file): array
     return $rows;
 }
 
-function read_logs(?string $year, ?string $month): array
-{
-    $has = static fn (?string $v) => $v !== null && $v !== ''; // test de vérité JS: "0" est vrai
-    if ($has($year) && $has($month)) {
-        $files = [log_file_for_period((int) $year, (int) $month)];
-    } elseif ($has($year)) {
-        $files = array_map(
-            static fn ($p) => log_file_for_period($p['year'], $p['month']),
-            array_values(array_filter(list_periods(), static fn ($p) => $p['year'] === (int) $year))
-        );
-    } else {
-        $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
-        $files = [log_file_for_period((int) $now->format('Y'), (int) $now->format('n'))];
-    }
-    $rows = [];
-    foreach ($files as $file) {
-        array_push($rows, ...read_file($file));
-        if (is_file("{$file}.1")) array_push($rows, ...read_file("{$file}.1"));
-    }
-    $ts = static function ($row): int {
-        try { return (int) (new \DateTimeImmutable((string) ($row->timestamp ?? '')))->format('Uv'); } catch (\Throwable) { return 0; }
-    };
-    usort($rows, static fn ($a, $b) => $ts($b) <=> $ts($a));
-    return $rows;
-}
-
 // Horodatage Unix d'une ligne de journal (0 si illisible).
 function row_ts($row): int
 {

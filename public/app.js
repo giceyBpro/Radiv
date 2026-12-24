@@ -55,7 +55,6 @@
     let cureOptionsByIsotope = {};
     let selectedCureCount = 1;
     let selectedCalculationMode = null; // null = un seul calcul (site public) ; renseigné seulement sur la page de test de l'administration
-    let sfmnCalculatorUrl = '';
     let lastResult = null;
     let latestRequestId = 0;
     const audienceMeta = {
@@ -557,8 +556,6 @@
       togglePeriodRow(periodRequired(selected.api_code));
       updateExtraFields(selected.api_code);
       applyRequiredHighlight(selected.api_code);
-      const fallbackDoseRate = inputsFor(selected.api_code).dose_rate === 'ignored' ? null : getNumberOrNull('doseRate');
-      const displayDoseRate = result.computed_dose_rate ?? fallbackDoseRate;
       if (isBenign) {
         if (result.computed_dose_rate === null || result.computed_dose_rate === undefined) {
           $('doseRate').value = $('doseRate').value || '';
@@ -568,7 +565,6 @@
       }
       setReferenceText($('referenceText'), selected.reference || '-');
       $('remarkText').textContent = selected.remark || '-';
-      renderSourceForMode(result);
       selectedCureCount = Number(result.cure_count || selectedCureCount || 1);
       renderCureSelector(selected.api_code);
       $('durationHead').innerHTML = durationHeadHtml(selectedCureCount > 1);
@@ -686,16 +682,6 @@
       });
     }
 
-    function renderSourceForMode(result = null) {
-      const link = $('sourceLink');
-      const meta = $('sourceMeta');
-      if (!link || !meta) return; // la référence figure désormais dans le bloc « Référence » en bas de page
-      // Toujours la référence scientifique publiée, quel que soit le calcul affiché (jamais un simple lien vers un site).
-      link.href = 'https://doi.org/10.1016/j.mednuc.2026.03.002';
-      link.textContent = 'https://doi.org/10.1016/j.mednuc.2026.03.002';
-      meta.textContent = '— Carlier et al., Médecine Nucléaire 2026;50:131-136';
-    }
-
     async function renderResults() {
       const isotopeCode = $('isotope').value;
       if (!hasAllRequiredFields(isotopeCode)) {
@@ -740,7 +726,6 @@
           renderCalculationModeSelector();
           populateIsotopes($('isotope').value);
           syncUiForSelectedIsotope();
-          renderSourceForMode();
           markFormDirty();
         });
       });
@@ -833,7 +818,6 @@
         fieldLabels = (site && site.field_labels) || {};
         renderExtraFields();
         applyCommonFieldMeta();
-        sfmnCalculatorUrl = config.sfmn_calculator_url || '';
         // Le site public ne propose qu'un calcul : sa configuration ne contient aucun mode. Seule la page de test de
         // l'administration en annonce plusieurs (sélecteur construit alors dynamiquement, voir ensureCalculationModeButtons).
         const availableModes = config.calculation_modes || [];
@@ -845,7 +829,6 @@
           $('calculationModeField').hidden = true;
         }
         renderCalculationModeSelector();
-        renderSourceForMode();
         // Lien depuis une fiche d'information : /?isotope=<code> présélectionne le radiopharmaceutique (ignoré si le code est inconnu).
         const requestedIsotope = new URLSearchParams(window.location.search).get('isotope');
         const requested = isotopes.some((iso) => iso.api_code === requestedIsotope) ? requestedIsotope : null;

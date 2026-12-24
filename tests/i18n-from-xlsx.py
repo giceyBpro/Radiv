@@ -9,6 +9,8 @@ def php(s): return "'" + str(s).replace('\\', '\\\\').replace("'", "\\'") + "'"
 wb = openpyxl.load_workbook(sys.argv[1])
 # Colonnes de langue reconnues par leur en-tête (une langue de plus = une colonne de plus avec l'un de ces titres).
 LANGS = {'Français': 'fr', 'Français (référence)': 'fr', 'Français (référence)': 'fr', 'English': 'en', 'Deutsch': 'de', 'Español': 'es', 'Italiano': 'it', 'Português': 'pt', 'Română': 'ro', 'Türkçe': 'tr', 'العربية': 'ar'}
+# Clés encore présentes dans les classeurs mais que le site n'utilise plus.
+RETIRED = ('ref.carlier.post', 'patient.fr_only')
 rows = {}
 for name in SHEETS:
     ws = wb[name]
@@ -16,7 +18,7 @@ for name in SHEETS:
     for r in ws.iter_rows(min_row=2, values_only=True):
         key = r[0]
         row = {lang: str(r[i]) for i, lang in cols.items() if r[i] is not None and str(r[i]) != '—'}
-        if not key or 'fr' not in row or len(row) < 2: continue
+        if not key or key in RETIRED or 'fr' not in row or len(row) < 2: continue
         if key in rows: raise SystemExit('clé en double : ' + key)
         rows[key] = row
 # Classeurs complémentaires : seulement les langues absentes du classeur principal (la clé doit exister déjà).
@@ -29,7 +31,7 @@ for extra in sys.argv[2:]:
         fr_col = next(i for i, c in enumerate(ws[1]) if c.value and str(c.value).strip() in LANGS and LANGS[str(c.value).strip()] == 'fr')
         for r in ws.iter_rows(min_row=2, values_only=True):
             key = r[0]
-            if not key: continue
+            if not key or key in RETIRED: continue
             if key not in rows: raise SystemExit('clé inconnue du classeur principal : ' + key + ' (' + ws.title + ')')
             if str(r[fr_col]).strip() != rows[key]['fr'].strip(): print('avertissement : français différent pour', key)
             for i, lang in cols.items():
