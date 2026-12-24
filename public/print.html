@@ -69,7 +69,7 @@
   </div>
 
   <main class="sheet">
-    <h1 data-patient>Durées de restriction des contacts — RIV</h1>
+    <h1 data-patient>Durées de restriction des contacts après radiothérapie interne (RIV)</h1>
     <div class="topline">
       <div><strong>Date :</strong> <span id="printDate">-</span></div>
     </div>
@@ -91,7 +91,7 @@
         <thead>
           <tr>
             <th>Situation</th>
-            <th>Nombre de jours de restriction</th>
+            <th>Nombre de jours de restriction des contacts</th>
           </tr>
         </thead>
         <tbody id="resultRows"></tbody>
@@ -253,7 +253,7 @@
         enfant_moins_3_ans: 'Proximité au domicile avec un enfant de moins de 3 ans',
         enfant_3_11_ans: 'Proximité au domicile avec un enfant de 3 à 11 ans',
         collegues_travail: 'Présence auprès de collègues de travail',
-        scenario_utilisateur: 'Scénario utilisateur'
+        scenario_utilisateur: 'Situation personnalisée'
       };
       const rows = Array.isArray(result.rows) && result.rows.length
         ? result.rows
@@ -262,7 +262,12 @@
             label: audienceMeta[audienceCode] || audienceCode,
             value
           }));
-      document.getElementById('resultRows').innerHTML = fillRows(rows);
+      // Situation ajoutée par le médecin : absente du document si elle n'a pas été saisie ; en français, libellé destiné au patient (celui du moteur reste
+      // « Scénario utilisateur », inchangé dans l'API).
+      const shownRows = rows
+        .filter((r) => r.audience_code !== 'scenario_utilisateur' || (r.value !== null && r.value !== undefined))
+        .map((r) => (r.audience_code === 'scenario_utilisateur' && usedDoc === 'fr' ? { ...r, label: audienceMeta.scenario_utilisateur } : r));
+      document.getElementById('resultRows').innerHTML = fillRows(shownRows);
       // Mentions propres aux langues autres que le français : application de la méthode française, traduction non officielle.
       document.getElementById('translationNotes').hidden = usedDoc === 'fr';
       document.getElementById('disclaimerText').textContent = usedDoc === 'fr' ? '' : trd('print.disclaimer', '');

@@ -47,6 +47,15 @@ const t = (n, c, d = '') => { if (c) { pass += 1; console.log(`OK    ${n}`); } e
   await print.selectOption('#printLang', 'es');
   await print.waitForFunction(() => /Proximidad/.test(document.getElementById('resultRows').innerText), null, { timeout: 8000 });
   t('document en espagnol : titre, résultat et note d\'application en espagnol, sens de lecture rétabli, aucun texte français', (await print.getAttribute('h1', 'dir')) === 'ltr' && /Duración de las restricciones/.test(await print.innerText('h1')) && !/Calcul fondé|Avertissement|Durée|Situation/.test(await print.innerText('main')) && /Cálculo basado en la armonización francesa/.test(await print.innerText('main')) && await ctxEn());
+  // Situation personnalisée : absente du document si le médecin ne l'a pas saisie, sinon libellé destiné au patient (français compris)
+  t('page imprimable sans situation personnalisée : ligne absente', (await print.locator('#resultRows tr').count()) === 7 && !/personalizada|usuario/.test(await print.innerText('#resultRows')));
+  await page.evaluate(() => { for (const [id, v] of [['userHours1', '2'], ['userDistance1', '0.5'], ['userHours2', '1'], ['userLimit', '1']]) document.getElementById(id).value = v; });
+  await page.click('#calculateBtn');
+  await page.waitForFunction(() => /Personalised situation/.test(document.getElementById('resultsBody').innerText), null, { timeout: 8000 });
+  const [custom] = await Promise.all([ctx.waitForEvent('page'), page.click('#printLangBtns button:has-text("FR")')]);
+  await custom.waitForFunction(() => /Proximité/.test(document.getElementById('resultRows').innerText), null, { timeout: 8000 });
+  t('page imprimable avec situation personnalisée : ligne « Situation personnalisée » et sa durée', /Situation personnalisée\s+\d+/.test(await custom.innerText('#resultRows')) && !/Scénario utilisateur/.test(await custom.innerText('main')));
+  await custom.close();
   // Bouton de langue à côté de « version imprimable » : ouvre directement la page dans cette langue
   const [print2] = await Promise.all([ctx.waitForEvent('page'), page.click('#printLangBtns button:has-text("DE")')]);
   await print2.waitForFunction(() => document.getElementById('resultRows').children.length > 3 && /Enger Kontakt/.test(document.getElementById('resultRows').innerText), null, { timeout: 8000 });
