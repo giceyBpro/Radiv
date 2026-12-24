@@ -142,48 +142,60 @@ return [
         'lead' => "Le lutétium 177 PSMA (nom commercial <strong>Pluvicto</strong>) est un médicament de radiothérapie interne utilisé dans certains cancers de la prostate. Il associe une molécule qui reconnaît une protéine présente à la surface des cellules du cancer de la prostate (le <strong>PSMA</strong>) à un atome radioactif, le <strong>lutétium 177</strong> : le rayonnement est ainsi délivré directement au contact des cellules visées.",
         'blocks' => [
             ['h' => "Pour quelle situation ce traitement est-il proposé ?", 'level' => 2, 'p' => [
-                "Selon le résumé des caractéristiques du produit (RCP), Pluvicto est indiqué, en association avec une suppression androgénique, chez l'adulte atteint d'un <strong>cancer de la prostate métastatique, résistant à la castration, progressif, « PSMA positif »</strong>, déjà traité par une hormonothérapie inhibitrice de la voie des androgènes et par une chimiothérapie à base de taxane. Avant le traitement, une <strong>imagerie spécifique du PSMA</strong> (TEP-PSMA) vérifie que les lésions fixent bien le produit.",
+                "Pluvicto est proposé à des hommes atteints d'un <strong>cancer de la prostate avec métastases</strong>, qui progresse malgré l'hormonothérapie et une chimiothérapie. Avant le traitement, un examen d'imagerie (<strong>TEP-PSMA</strong>) vérifie que les lésions fixent bien le produit.",
+                "Votre traitement hormonal de fond est en général poursuivi : ne l'arrêtez pas sans avis médical.",
             ]],
             ['h' => "Comment se passe le traitement ?", 'level' => 2, 'p' => [
-                "Le médicament est administré par <strong>injection dans une veine</strong>, dans un service de médecine nucléaire. Le schéma recommandé est <strong>une injection environ toutes les 6 semaines, jusqu'à 6 injections au plus</strong>, sauf aggravation de la maladie ou mauvaise tolérance ; votre équipe adapte ce schéma à votre situation.",
-                "Des <strong>prises de sang</strong> (cellules du sang, reins, foie) sont faites avant et pendant le traitement. Il est conseillé de <strong>boire davantage</strong> et d'<strong>uriner aussi souvent que possible</strong> : cela réduit l'exposition de la vessie au rayonnement.",
+                "Le médicament est administré <strong>dans une veine</strong>, par injection ou perfusion, dans un service de médecine nucléaire. Pendant l'administration, vous êtes tenu à distance des autres patients. Vous rentrez chez vous <strong>le jour même ou après une courte hospitalisation</strong>, selon l'organisation du service.",
+                "Le traitement comprend plusieurs administrations, <strong>environ toutes les 6 semaines</strong>. La <strong>tolérance</strong> et l'<strong>efficacité</strong> sont suivies tout au long du traitement, pour l'adapter à votre situation.",
+                "Des <strong>prises de sang</strong> (cellules du sang, reins, foie) sont faites avant et pendant le traitement.",
+                "Selon les centres, des <strong>images</strong> peuvent être réalisées après l'administration, pour voir où le produit s'est fixé. Elles sont faites avant votre sortie, ou nécessitent de revenir le lendemain.",
             ]],
             ['h' => "Effets à connaître", 'level' => 3, 'p' => [
                 "Les effets les plus fréquents sont la <strong>fatigue</strong>, la <strong>sécheresse de la bouche</strong>, les <strong>nausées</strong>, la <strong>baisse des globules rouges (anémie)</strong>, la baisse de l'appétit et la constipation. Le traitement peut aussi faire baisser les autres cellules du sang et peser sur le fonctionnement des reins, d'où la surveillance régulière. Signalez à votre équipe toute fatigue inhabituelle, pâleur, essoufflement ou signe d'infection.",
             ]],
-            ['h' => "Après l'injection, à la maison", 'level' => 2, 'p' => [
-                "Après l'injection, votre corps émet pendant quelques jours un faible rayonnement et élimine le produit, surtout par les urines. Avant votre sortie, l'équipe de médecine nucléaire vous explique les précautions à suivre et vous indique <strong>une durée de restriction de contact</strong>. Cette durée est <strong>calculée pour vous</strong> à partir de la mesure du rayonnement à votre sortie et de la situation de votre entourage ; elle n'est donc pas la même pour tous, ni forcément d'une injection à l'autre.",
+            ['h' => "Après l'administration, à la maison", 'level' => 2, 'p' => [
+                "Pendant quelques jours, votre corps émet un faible rayonnement et élimine le produit, surtout par les urines. Avant votre sortie, l'équipe de médecine nucléaire vous explique les précautions à suivre et vous indique <strong>une durée de restriction de contact</strong>, adaptée à votre situation et à votre entourage. Le rayonnement que vous émettez (« débit de dose ») pourra être mesuré, afin d'adapter les consignes et leur durée.",
+                "<strong>Le guide remis avec le médicament indique des durées générales.</strong> Si elles diffèrent de celles données par votre équipe, suivez les consignes de votre équipe.",
             ], 'ul' => [
                 "garder de la distance avec les autres personnes, surtout les <strong>enfants</strong> et les <strong>femmes enceintes</strong>, pour qui les durées sont plus longues ;",
                 "limiter les contacts rapprochés prolongés pendant la durée indiquée, et dormir séparément si l'équipe vous le demande ;",
-                "suivre les consignes de l'équipe concernant la vie intime et les gestes d'hygiène du quotidien.",
+                "boire régulièrement et uriner souvent, comme l'équipe vous le conseille ;",
+                "uriner assis, pour éviter de contaminer la cuvette ou le sol, et bien se laver les mains ;",
+                "suivre les consignes de l'équipe concernant la vie intime.",
+            ]],
+            ['h' => "Si vous portez des protections urinaires", 'level' => 3, 'p' => [
+                "Le produit s'élimine surtout par les urines : des protections souillées nécessitent une <strong>gestion particulière</strong>. Si vous en portez, même occasionnellement, parlez-en à l'équipe, si possible avant le traitement, et suivez ses recommandations.",
             ]],
             ['h' => "Pourquoi ces précautions ?", 'level' => 2, 'p' => [
                 "Les consignes sont des mesures de précaution, pas le signe d'un danger : le rayonnement diminue de jour en jour, car le lutétium 177 perd naturellement la moitié de sa radioactivité en <strong>environ 6,6 jours</strong> et, en plus, le corps l'élimine, surtout par les urines. Pour comprendre la justification de ces consignes et la notion de durée de restriction, consultez la page <a href=\"/patient\">Informations pour le patient et l'entourage</a>.",
             ]],
-            ['h' => "Contraception, vie intime et déplacements", 'level' => 2, 'p' => [], 'ul' => [
+            ['h' => "Autres points à connaître", 'level' => 2, 'p' => [], 'ul' => [
+                "<strong>Urgence ou hospitalisation imprévue</strong> : dans les jours qui suivent, prévenez les soignants que vous avez reçu récemment un traitement par Pluvicto.",
+                "<strong>Si une personne vous aide au quotidien</strong> : elle porte des gants jetables pour vous aider à la toilette ou pour nettoyer de l'urine, du sang, des selles ou des vomissures. Demandez à l'équipe combien de temps garder cette précaution.",
                 "<strong>Contraception</strong> : ce traitement peut avoir un effet sur un éventuel enfant à naître. L'équipe vous précise, avant le début du traitement, les mesures à prendre pour la contraception pendant le traitement et après.",
                 "<strong>Vie intime</strong> : l'équipe vous donne les consignes qui vous concernent. N'hésitez pas à lui poser vos questions, elles sont courantes.",
                 "<strong>Détections de radioactivité</strong> : pendant un certain temps, les portiques de détection (aéroports, déchetteries, bâtiments sécurisés) peuvent signaler une radioactivité résiduelle. N'hésitez pas à demander à l'équipe une attestation si besoin.",
+                "<strong>Suivi</strong> : après la dernière administration, reprenez rendez-vous avec votre oncologue.",
             ]],
         ],
         'faq' => [
-            ['q' => "Combien de séances de lutétium 177 PSMA faut-il ?", 'a' => "Le schéma recommandé est une injection environ toutes les 6 semaines, jusqu'à 6 injections au plus, selon l'évolution de la maladie et la tolérance. Votre équipe décide au cas par cas."],
-            ['q' => "Puis-je prendre mes petits-enfants dans mes bras après l'injection ?", 'a' => "Les contacts rapprochés avec les enfants sont limités plus longtemps qu'avec les adultes : la durée vous est indiquée par l'équipe après chaque injection. Suivez ses consignes."],
-            ['q' => "Les consignes sont-elles les mêmes à chaque injection ?", 'a' => "Pas forcément : elles s'appliquent après chaque injection, et la durée est recalculée par l'équipe de médecine nucléaire à partir de la mesure du rayonnement à votre sortie."],
-            ['q' => "Puis-je reprendre le travail ?", 'a' => "Cela dépend des consignes qui vous sont indiquées et de la nature de votre travail (contact étroit avec des enfants ou des femmes enceintes, par exemple). Demandez à l'équipe, qui peut vous remettre un document pour votre employeur."],
+            ['q' => "Combien de séances de lutétium 177 PSMA faut-il ?", 'a' => "Le nombre d'administrations varie d'un patient à l'autre. Elles sont espacées d'environ 6 semaines ; la tolérance et l'efficacité sont suivies pour adapter le traitement. Votre équipe décide au cas par cas."],
+            ['q' => "Puis-je prendre mes petits-enfants dans mes bras après l'administration ?", 'a' => "Les contacts rapprochés avec les enfants sont limités plus longtemps qu'avec les adultes : la durée vous est indiquée par l'équipe. Suivez ses consignes."],
+            ['q' => "Les consignes sont-elles les mêmes à chaque administration ?", 'a' => "Pas forcément : elles s'appliquent après chaque administration, et l'équipe peut les adapter, notamment si le rayonnement est mesuré à votre sortie."],
+            ['q' => "Puis-je reprendre le travail ?", 'a' => "Cela dépend des consignes qui vous sont indiquées et de la nature de votre travail (contact étroit avec des enfants ou des femmes enceintes, par exemple). Un arrêt maladie n'est pas systématique. Demandez à l'équipe, qui peut vous remettre un document pour votre employeur."],
         ],
         'calc' => [['code' => 'psma_177lu', 'label' => "lutétium 177 PSMA (Pluvicto)"]],
         'links' => [
             ['label' => "Résumé des caractéristiques du produit (RCP) de Pluvicto en français (PDF, Agence européenne des médicaments)", 'url' => 'https://www.ema.europa.eu/fr/documents/product-information/pluvicto-epar-product-information_fr.pdf'],
             ['label' => "Fiche européenne de Pluvicto (EMA), avec notice et RCP dans toutes les langues", 'url' => 'https://www.ema.europa.eu/fr/medicines/human/EPAR/pluvicto'],
+            ['label' => "Guide patient Pluvicto (PDF, diffusé sous l'autorité de l'ANSM)", 'url' => 'https://ansm.sante.fr/uploads/2025/09/29/20250929-marr-pluvicto-guide-patient.pdf'],
         ],
         'review' => [
-            "Les durées de restriction (contacts, sommeil, vie intime) et les durées de contraception du RCP ne sont volontairement pas reprises : elles sont calculées par RadIV / données par l'équipe. La fiche renvoie aux consignes de l'équipe.",
-            "Contenu vérifié avec le RCP français de l'EMA : indication (rubrique 4.1), schéma (6 injections au plus, environ toutes les 6 semaines), hydratation et mictions fréquentes, effets les plus fréquents, demi-vie du lutétium 177 (6,647 jours).",
-            "Les deux liens (PDF du RCP et fiche EMA) ont été ouverts avec succès. La fiche de la base de données publique des médicaments n'a pas été ajoutée : voulez-vous que je la cherche ?",
-            "Contraception, vie intime : formulation volontairement vague, avec renvoi à l'équipe.",
-            "Effets indésirables : seuls les plus fréquents du RCP sont cités (fatigue, sécheresse buccale, nausées, anémie, baisse d'appétit, constipation) ; faut-il en citer d'autres ?",
+            "Sources : RCP français de l'EMA (PDF modifié le 18 novembre 2026) et guide patient Pluvicto diffusé sous l'autorité de l'ANSM (version 2.0, août 2025), reformulés. Corrections du Dr Bourre intégrées le 24 décembre 2026 ; validation finale à donner avant publication.",
+            "Écart volontaire avec le RCP et le guide : ils prévoient 6 administrations au plus ; la fiche n'indique pas de maximum (nouvelle série possible selon l'équipe).",
+            "Les durées de restriction, de vie intime et de contraception du RCP et du guide ne sont volontairement pas reprises : elles sont données par l'équipe (calcul RadIV).",
+            "Ne viennent ni du RCP ni du guide : retour le jour même ou courte hospitalisation, images après l'administration, mesure du débit de dose, protections urinaires, portiques et attestation, travail.",
         ],
     ],
     [
