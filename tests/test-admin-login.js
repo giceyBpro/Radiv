@@ -29,9 +29,9 @@ const php = (code) => execFileSync('php', ['-r', `define('RADIV_ENTRY',1); requi
   const env = { ...process.env, DATA_DIR: path.join(data, 'var'), SITE_PUBLIC_URL: BASE, ADMIN_ALLOW_INSECURE_HTTP: 'true', GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', ADMIN_GOOGLE_EMAILS: '' };
   const srv = spawn('php', ['-S', `127.0.0.1:${PORT}`, '-t', path.join(site, 'public'), path.join(site, 'tests/dev-router.php')], { env, stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 1200));
-  let cookie = '';
+  let cookie = ''; let from = ''; // from : adresse du visiteur (le serveur de test est un proxy de confiance)
   const req = async (method, url, form) => {
-    const res = await fetch(BASE + url, { method, redirect: 'manual', headers: { Cookie: cookie, ...(form ? { 'Content-Type': 'application/x-www-form-urlencoded', Origin: BASE } : {}) }, body: form ? new URLSearchParams(form).toString() : undefined });
+    const res = await fetch(BASE + url, { method, redirect: 'manual', headers: { Cookie: cookie, ...(from ? { 'X-Forwarded-For': from } : {}), ...(form ? { 'Content-Type': 'application/x-www-form-urlencoded', Origin: BASE } : {}) }, body: form ? new URLSearchParams(form).toString() : undefined });
     const sc = res.headers.get('set-cookie'); if (sc) cookie = sc.split(';')[0];
     return { status: res.status, text: await res.text(), loc: res.headers.get('location') };
   };
@@ -61,7 +61,19 @@ const php = (code) => execFileSync('php', ['-r', `define('RADIV_ENTRY',1); requi
   const rl = (function walk(d) { return fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : /^ratelimit-adminlogin/.test(e.name) ? [path.join(d, e.name)] : [])); })(data);
   t('limite de tentatives en vigueur (5 par minute)', rl.length > 0);
   rl.forEach((f) => fs.unlinkSync(f)); // remise à zéro pour la suite
-  cookie = ''; await login({ code: totp(secret, Date.now() / 1000 + 30) }); // pas suivant : le précédent est déjà consommé
+  // Un inconnu qui multiplie les essais (45 adresses) ne bloque pas l'administrateur
+  const own = '198.51.100.250'; const statuses = [];
+  for (let i = 1; i <= 45; i += 1) { cookie = ''; from = `203.0.113.${i}`; statuses.push((await login({ password: 'mauvais' })).res.status); }
+  from = own; cookie = ''; r = await login({ code: totp(secret, Date.now() / 1000 + 30) }); // pas suivant : le précédent est déjà consommé
+  t('45 mauvais essais venus d\'autres adresses : l\'administrateur se connecte toujours', statuses.every((s) => s === 401) && r.res.status === 303, `${r.res.status} ${[...new Set(statuses)]}`);
+  // Avec le bon mot de passe, la recherche du code reste plafonnée, toutes adresses confondues (10 essais par quart d'heure)
+  t('mot de passe connu, code cherché : bloqué après 10 essais, même avec le bon code', php(`foreach (['config','json','store','http'] as $f) require_once '${ROOT}/backend/src/lib/' . $f . '.php';
+    putenv('DATA_DIR=${path.join(data, 'cap')}'); putenv('ADMIN_LOGIN_USER=admin'); putenv('ADMIN_LOGIN_PASSWORD_HASH=${hash}'); putenv('ADMIN_TOTP_SECRET=${secret}');
+    $now = 1700000000; $good = Radiv\\AdminLogin\\code_at(Radiv\\AdminLogin\\base32_decode('${secret}'), intdiv($now, 30)); $bad = $good === '000000' ? '111111' : '000000'; $pw = 'Un mot de passe solide';
+    for ($i = 0; $i < 9; $i++) Radiv\\AdminLogin\\verify('admin', $pw, $bad, $now);
+    for ($i = 0; $i < 15; $i++) Radiv\\AdminLogin\\verify('admin', 'mauvais', $bad, $now);
+    $before = Radiv\\AdminLogin\\verify('admin', $pw, $good, $now); $after = Radiv\\AdminLogin\\verify('admin', $pw, Radiv\\AdminLogin\\code_at(Radiv\\AdminLogin\\base32_decode('${secret}'), intdiv($now, 30) + 1), $now + 30);
+    echo $before ? 'oui' : 'non', $after ? 'oui' : 'non';`) === 'ouinon');
   // Fiches d'information (brouillons) : visibles seulement connecté, jamais publiquement.
   // Messages du formulaire de contact : conservés 6 mois, consultables et supprimables dans l'onglet « Messages »
   const msgId = execFileSync('php', [path.join(__dirname, 'contact-archive-cli.php'), path.join(data, 'var'), 'seed'], { encoding: 'utf8' }).trim();

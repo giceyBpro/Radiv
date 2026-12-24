@@ -82,6 +82,9 @@ function verify(string $login, string $password, string $code, ?int $now = null)
     $userOk = hash_equals(strtolower(user()), strtolower(trim($login)));
     $dummy = '$2y$10$usesomesillystringforeuseomesillystringforeuseomesillystri'; // vérification factice : même durée
     $passOk = password_verify($password, $userOk ? password_hash_value() : $dummy);
+    // Plafond commun à toutes les adresses, contre la recherche du code à 6 chiffres. Seuls les essais faits avec le bon mot de passe
+    // comptent : un inconnu ne peut donc pas épuiser ce plafond et bloquer l'administrateur.
+    if ($userOk && $passOk && !Store\rate_limit_hit('adminlogin-code', 'all', 10, 900)) return false;
     if (!Config\ensure_private_dir(dirname(last_file()))) return false;
     $handle = @fopen(last_file(), 'c+');
     if ($handle === false) return false;
@@ -98,10 +101,10 @@ function verify(string $login, string $password, string $code, ?int $now = null)
     }
 }
 
-// Limite de tentatives : 5 par minute et par adresse, 30 par quart d'heure au total.
+// Limite de tentatives : 5 par minute et par adresse (voir aussi le plafond des codes dans verify()).
 function attempt_allowed(): bool
 {
-    return Store\rate_limit_hit('adminlogin', Http\client_ip(), 5) && Store\rate_limit_hit('adminlogin-all', 'all', 30, 900);
+    return Store\rate_limit_hit('adminlogin', Http\client_ip(), 5);
 }
 
 // Adresse « otpauth » à saisir ou à scanner dans l'application d'authentification.

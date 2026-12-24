@@ -6,7 +6,7 @@
 //
 // Principe : le candidat est copié dans var/core-lab/candidate/, puis recopié dans var/core-lab/lab/ avec son espace de
 // noms renommé (RivEngine → RivEngineLab) pour cohabiter avec le moteur en service dans le même processus. Aucun
-// fichier du site n'est touché avant « appliquer ». Le candidat est du code : une analyse statique refuse de
+// fichier du site n'est touché avant « appliquer ». Le candidat est du code : une analyse statique (précaution, pas bac à sable) refuse de
 // l'exécuter s'il appelle des fonctions système, réseau ou d'écriture (un moteur de calcul n'en a pas besoin).
 declare(strict_types=1);
 
@@ -29,14 +29,20 @@ const REQUIRED_FUNCTIONS = [
     'to_number_or_null', 'js_number_to_string', 'js_json_stringify', 'set_rounding_mode',
 ];
 
-// Appels interdits dans le code d'un moteur de calcul (système, réseau, écriture, exécution dynamique).
-const FORBIDDEN_CALLS = [
-    'exec', 'shell_exec', 'system', 'passthru', 'proc_open', 'popen', 'pcntl_exec', 'eval', 'assert', 'create_function',
-    'curl_init', 'curl_exec', 'curl_multi_exec', 'fsockopen', 'pfsockopen', 'stream_socket_client', 'stream_socket_server', 'socket_create',
-    'mail', 'file_put_contents', 'fwrite', 'fputs', 'fopen', 'unlink', 'rename', 'copy', 'mkdir', 'rmdir', 'chmod', 'chown', 'touch', 'tempnam', 'symlink', 'link',
-    'unserialize', 'base64_decode', 'gzinflate', 'gzuncompress', 'str_rot13', 'phpinfo', 'putenv', 'ini_set', 'ini_alter', 'set_include_path',
-    'header', 'setcookie', 'session_start', 'move_uploaded_file', 'dl', 'ob_start', 'register_shutdown_function', 'call_user_func', 'call_user_func_array',
-    'file', 'readfile', 'fpassthru', 'glob', 'scandir', 'opendir', 'readdir', 'highlight_file', 'show_source', 'parse_ini_file', 'simplexml_load_file',
+// Seules fonctions PHP permises à un moteur de calcul : nombres, textes, tableaux, JSON, dates, lecture de ses propres données. Toute
+// autre fonction (système, réseau, écriture, exécution dynamique...) est refusée, même si elle n'est citée nulle part ici.
+const ALLOWED_CALL_FAMILIES = '/^(array|str|mb|ctype|is|json|preg|iterator)_/';
+const ALLOWED_CALLS = [
+    'abs', 'acos', 'acosh', 'asin', 'asinh', 'atan', 'atan2', 'atanh', 'base_convert', 'bindec', 'ceil', 'cos', 'cosh', 'decbin', 'dechex', 'decoct', 'deg2rad',
+    'exp', 'expm1', 'fdiv', 'floor', 'fmod', 'hexdec', 'hypot', 'intdiv', 'log', 'log10', 'log1p', 'max', 'min', 'octdec', 'pi', 'pow', 'rad2deg', 'round', 'sin',
+    'sinh', 'sqrt', 'tan', 'tanh', 'boolval', 'floatval', 'doubleval', 'intval', 'strval', 'gettype', 'get_debug_type', 'number_format',
+    'addslashes', 'bin2hex', 'chr', 'explode', 'htmlspecialchars', 'implode', 'join', 'lcfirst', 'ltrim', 'nl2br', 'ord', 'rtrim', 'sprintf', 'strcasecmp', 'strcmp',
+    'stripos', 'stristr', 'strlen', 'strnatcasecmp', 'strnatcmp', 'strncasecmp', 'strncmp', 'strpos', 'strrev', 'strrpos', 'strstr', 'strtolower', 'strtoupper',
+    'strtr', 'substr', 'substr_count', 'substr_replace', 'trim', 'ucfirst', 'ucwords', 'vsprintf', 'wordwrap', 'version_compare',
+    'arsort', 'asort', 'compact', 'count', 'current', 'end', 'in_array', 'key', 'key_exists', 'krsort', 'ksort', 'natcasesort', 'natsort', 'next', 'prev', 'range', 'reset',
+    'rsort', 'sizeof', 'sort', 'uasort', 'uksort', 'usort', 'checkdate', 'date', 'gmdate', 'hrtime', 'microtime', 'mktime', 'strtotime', 'time',
+    'crc32', 'hash', 'md5', 'sha1', 'serialize', 'var_export', 'basename', 'dirname', 'file_exists', 'file_get_contents', 'realpath',
+    'define', 'defined', 'constant', 'class_exists', 'function_exists', 'func_get_args', 'func_num_args', 'http_response_code', 'trigger_error',
 ];
 
 // --- Emplacements ---------------------------------------------------------------------------
@@ -210,29 +216,88 @@ function extract_candidate(string $zipFile, string $staging, string $sha): array
 
 // --- Chargement du candidat à côté du moteur en service -------------------------------------
 
-// Analyse statique : liste des appels interdits trouvés dans les fichiers PHP du candidat.
+// Vrai pour une fonction de PHP ou du site qui n'est pas permise. Une fonction du moteur, ou qui n'existe pas (signalée par les tests
+// suivants), n'est pas concernée.
+function call_forbidden(string $function): bool
+{
+    $name = strtolower(ltrim($function, '\\'));
+    return !in_array($name, ALLOWED_CALLS, true) && preg_match(ALLOWED_CALL_FAMILIES, $name) !== 1
+        && !str_starts_with($name, 'rivengine\\') && function_exists($name);
+}
+
+// Analyse statique : liste de ce qu'un moteur de calcul n'a pas à faire, trouvé dans les fichiers PHP du candidat. C'est un contrôle de
+// précaution contre une erreur ou un code manifestement étranger, PAS un bac à sable : aucune lecture du texte ne peut tout voir.
 function forbidden_calls(string $dir): array
 {
-    $found = [];
+    $sources = [];
     foreach (engine_files($dir) as $rel) {
         if (!str_ends_with($rel, '.php')) continue;
-        $tokens = token_get_all((string) file_get_contents("{$dir}/{$rel}"));
-        $count = count($tokens);
-        for ($i = 0; $i < $count; $i++) {
-            $t = $tokens[$i];
-            if ($t === '`') { $found[] = "{$rel} : exécution par accent grave"; continue; }
-            if (!is_array($t)) continue;
-            if (in_array($t[0], [T_EVAL, T_INCLUDE, T_INCLUDE_ONCE, T_REQUIRE, T_REQUIRE_ONCE], true) && $rel !== 'src/bootstrap.php') {
-                $found[] = "{$rel} ligne {$t[2]} : " . strtolower(token_name($t[0]) === 'T_EVAL' ? 'eval' : 'inclusion de fichier');
+        $sources[$rel] = array_values(array_filter(token_get_all((string) file_get_contents("{$dir}/{$rel}")),
+            static fn ($t) => !is_array($t) || !in_array($t[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)));
+    }
+    $found = [];
+    foreach ($sources as $rel => $tokens) {
+        $id = static fn (int $i) => is_array($tokens[$i] ?? null) ? $tokens[$i][0] : ($tokens[$i] ?? null);
+        $text = static fn (int $i) => is_array($tokens[$i] ?? null) ? $tokens[$i][1] : (string) ($tokens[$i] ?? '');
+        // Variables qui ne reçoivent, dans ce fichier, que des fonctions écrites sur place ($f = function..., $f = static fn...).
+        $closures = [];
+        foreach ($tokens as $i => $t) {
+            if ($id($i) !== T_VARIABLE || $id($i + 1) !== '=') continue;
+            $isClosure = in_array($id($id($i + 2) === T_STATIC ? $i + 3 : $i + 2), [T_FUNCTION, T_FN], true);
+            $closures[$t[1]] = ($closures[$t[1]] ?? true) && $isClosure;
+        }
+        // Lignes déjà présentes dans le même fichier du moteur en service : leurs appels par variable sont connus.
+        $known = array_flip(array_map('trim', @file(active_dir() . "/{$rel}") ?: []));
+        $lines = file("{$dir}/{$rel}") ?: [];
+        $line = 1;
+        foreach ($tokens as $i => $t) {
+            if (is_array($t)) $line = $t[2];
+            $add = static function (string $what) use (&$found, $rel, &$line): void { $found[] = "{$rel} ligne {$line} : {$what}"; };
+            $kind = $id($i);
+            $prev = $id($i - 1);
+            $next = $id($i + 1);
+            if ($kind === '`') { $add('exécution par accent grave'); continue; }
+            if ($kind === T_EVAL) { $add('eval'); continue; }
+            if (in_array($kind, [T_INCLUDE, T_INCLUDE_ONCE, T_REQUIRE, T_REQUIRE_ONCE], true)) {
+                // Seule forme admise, dans bootstrap.php : require __DIR__ . '/fichier-du-moteur.php';
+                $own = $rel === 'src/bootstrap.php' && $next === T_DIR && $id($i + 2) === '.' && $id($i + 4) === ';'
+                    && preg_match("#^'/([A-Za-z0-9_-]+\.php)'$#", $text($i + 3), $m) === 1 && isset($sources["src/{$m[1]}"]);
+                if (!$own) $add('inclusion de fichier');
+                continue;
             }
-            if ($t[0] === T_STRING && in_array(strtolower($t[1]), FORBIDDEN_CALLS, true)) {
-                $j = $i + 1;
-                while ($j < $count && is_array($tokens[$j]) && $tokens[$j][0] === T_WHITESPACE) $j++;
-                $prev = $i - 1;
-                while ($prev >= 0 && is_array($tokens[$prev]) && $tokens[$prev][0] === T_WHITESPACE) $prev--;
-                $isMember = $prev >= 0 && is_array($tokens[$prev]) && in_array($tokens[$prev][0], [T_OBJECT_OPERATOR, T_DOUBLE_COLON, T_FUNCTION], true);
-                if (($tokens[$j] ?? null) === '(' && !$isMember) $found[] = "{$rel} ligne {$t[2]} : appel de {$t[1]}()";
+            if ($kind === T_NEW) {
+                $class = ltrim($text($i + 1), '\\');
+                $own = $next === T_CLASS || $next === T_STATIC || strtolower($class) === 'self'
+                    || preg_match('/^(\w*(Exception|Error)|DateTime|DateTimeImmutable|DateTimeZone|DateInterval|ArrayObject|ArrayIterator)$/', $class) === 1;
+                if (!$own) $add('création d\'un objet ' . $class);
+                continue;
             }
+            if ($kind === T_USE && $next === T_FUNCTION) { $add('import de fonction (use function)'); continue; }
+            if ($kind === T_CONSTANT_ENCAPSED_STRING) {
+                $value = trim($t[1], "'\"");
+                if (str_contains($value, '://')) $add('adresse ou flux « ' . $value . ' »');
+                // Nom de fonction passé en texte (array_map('exec', ...)), sauf clé de tableau ou simple comparaison.
+                elseif ($next !== T_DOUBLE_ARROW && !($prev === '[' && $next === ']') && !in_array($prev, [T_IS_IDENTICAL, T_IS_NOT_IDENTICAL, T_IS_EQUAL, T_IS_NOT_EQUAL], true) && call_forbidden($value)) $add('fonction ' . $value . ' citée en texte');
+                continue;
+            }
+            if ($kind !== '(') {
+                $isName = in_array($kind, [T_STRING, T_NAME_FULLY_QUALIFIED], true) && $next === '(';
+                if (!$isName || in_array($prev, [T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON, T_FUNCTION, T_NEW], true)) continue;
+                if (strtolower(ltrim($t[1], '\\')) === 'error_log') { // message seul : avec d'autres arguments, elle écrit dans un fichier
+                    for ($j = $i + 1, $depth = 0; isset($tokens[$j]); $j++) {
+                        $c = $id($j);
+                        if ($c === '(' || $c === '[') $depth++;
+                        elseif (($c === ')' || $c === ']') && --$depth === 0) break;
+                        elseif ($c === ',' && $depth === 1) { $add('appel de error_log() vers un fichier'); break; }
+                    }
+                } elseif (call_forbidden($t[1])) {
+                    $add("appel de {$t[1]}()");
+                }
+                continue;
+            }
+            // Appel par variable ou par expression : $f(...), $t['x'](...), ('ex' . 'ec')(...), 'exec'(...)
+            $dynamic = $prev === T_VARIABLE ? empty($closures[$text($i - 1)]) : in_array($prev, [']', ')', '}', T_CONSTANT_ENCAPSED_STRING], true);
+            if ($dynamic && !isset($known[trim($lines[$line - 1] ?? '')])) $add('appel d\'une fonction désignée par une variable ou une expression');
         }
     }
     return $found;
@@ -408,7 +473,7 @@ function run_tests(string $by): array
     // 2. Sécurité du code
     $forbidden = forbidden_calls($cand);
     $tests[] = t('securite', 'Analyse statique du code', "Cherche dans le candidat des appels qu'un moteur de calcul n'a pas à faire (système, réseau, écriture de fichiers, exécution dynamique, inclusion de fichiers).",
-        $forbidden ? 'fail' : 'ok', $forbidden ? 'Appels interdits trouvés : le candidat n\'est PAS exécuté.' : 'Aucun appel système, réseau ou d\'écriture.', $forbidden);
+        $forbidden ? 'fail' : 'ok', $forbidden ? 'Appels interdits trouvés : le candidat n\'est PAS exécuté.' : 'Aucun appel interdit repéré. Ce contrôle est une précaution, pas une garantie : n\'essayez que des moteurs dont vous connaissez l\'origine.', $forbidden);
 
     // 3. Chargement
     $loadError = $forbidden ? 'Non exécuté (analyse statique en échec).' : load_candidate();
