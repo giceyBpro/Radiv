@@ -22,6 +22,10 @@ const start = async (tmp) => {
   t('page /patient : avis « calculateur destiné aux professionnels de santé » en haut, consignes de l\'équipe', /class="notice"[^>]*>[\s\S]{0,200}professionnels de santé[\s\S]{0,300}consignes données par votre équipe/.test(idx));
   t('fiches publiées listées (iode : hyperthyroïdie, cancer) ; brouillons (lutétium) ni listés ni liés', /Les consignes de votre traitement/.test(idx) && /href="\/patient\/iode-131-hyperthyroidie"/.test(idx) && /href="\/patient\/iode-131-cancer-thyroide"/.test(idx) && !/lutetium-177/.test(idx) && !/<!--FICHES-->/.test(idx) && idx.indexOf('Les consignes de votre traitement') < idx.indexOf('<section class="bloc">'));
   t('brouillon : /patient/lutetium-177-psma répond 404', (await fetch(`${BASE}/patient/lutetium-177-psma`)).status === 404);
+  const io = await (await fetch(`${BASE}/patient/iode-131-hyperthyroidie`)).text(); const ld = JSON.parse(io.match(/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'][0];
+  t('fiche : auteur et date affichés, repris dans les données structurées', /Rédigé par le Dr Jean Cyril Bourre, médecin nucléaire\. Dernière mise à jour : <time datetime="2026-11-25">25 novembre 2026<\/time>/.test(io) && ld.author.name === 'Jean Cyril Bourre' && ld.dateModified === '2026-11-25');
+  t('fiche : image de partage', io.includes(`property="og:image" content="${BASE}/og-image.png"`) && /twitter:card" content="summary_large_image"/.test(io));
+  t('plan du site : date du texte pour les deux fiches', ((await (await fetch(`${BASE}/sitemap.xml`)).text()).match(/<lastmod>2026-11-25<\/lastmod>/g) || []).length === 2);
   srv.kill(); await new Promise((r) => setTimeout(r, 300));
   // 2. On publie en plus la fiche « Pluvicto » (Lutathera reste en brouillon)
   const published = original.replace(/('slug' => 'lutetium-177-psma',[\s\S]*?'status' => )'draft'/, "$1'published'");
@@ -33,7 +37,7 @@ const start = async (tmp) => {
   t('fiche en brouillon (Lutathera) : ni listée ni liée', !/lutetium-177-dotatate/.test(idx));
   const fr = await fetch(`${BASE}/patient/lutetium-177-psma`); const html = await fr.text();
   t('fiche publiée : 200, indexable, canonique absolue, FAQ structurée', fr.status === 200 && !/noindex/.test(html) && /rel="canonical" href="[^"]+\/patient\/lutetium-177-psma"/.test(html) && /FAQPage/.test(html));
-  t('fiche publiée : pas de bandeau « brouillon » ni de points de relecture', !/BROUILLON/.test(html) && !/Points à vérifier/.test(html));
+  t('fiche publiée : pas de bandeau « brouillon » ni de points de relecture ; sans date renseignée, l\'auteur seul', /médecin nucléaire\.<\/p>/.test(html) && !/BROUILLON/.test(html) && !/Points à vérifier/.test(html));
   t('brouillon voisin (Lutathera) : toujours 404', (await fetch(`${BASE}/patient/lutetium-177-dotatate`)).status === 404);
   const sm = await (await fetch(`${BASE}/sitemap.xml`)).text();
   t('plan du site : les fiches publiées y figurent, pas le brouillon Lutathera', /\/patient\/iode-131-cancer-thyroide</.test(sm) && /\/patient\/iode-131-hyperthyroidie</.test(sm) && /\/patient\/lutetium-177-psma</.test(sm) && !/lutetium-177-dotatate/.test(sm));

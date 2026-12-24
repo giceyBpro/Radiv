@@ -11,6 +11,29 @@ if (!defined('RADIV_ENTRY')) { http_response_code(404); exit; } // jamais exécu
 use Radiv\Config;
 use Radiv\Contact;
 
+// Auteur des fiches et éditeur du site (voir les mentions légales).
+const AUTHOR = ['@type' => 'Person', 'name' => 'Jean Cyril Bourre', 'honorificPrefix' => 'Dr', 'jobTitle' => 'Médecin nucléaire'];
+
+// Date du texte d'une fiche (AAAA-MM-JJ), vide si absente ou invalide.
+function updated(array $fiche): string
+{
+    $date = (string) ($fiche['updated'] ?? '');
+    return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m) === 1 && checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? $date : '';
+}
+
+// Ligne « Rédigé par… », avec la date du texte si elle est renseignée.
+function author_html(array $fiche): string
+{
+    $out = 'Rédigé par le Dr ' . esc(AUTHOR['name']) . ', médecin nucléaire.';
+    $date = updated($fiche);
+    if ($date !== '') {
+        [$y, $m, $d] = array_map('intval', explode('-', $date));
+        $months = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+        $out .= ' Dernière mise à jour : <time datetime="' . $date . '">' . ($d === 1 ? '1er' : $d) . ' ' . $months[$m - 1] . ' ' . $y . '</time>.';
+    }
+    return '<p class="small">' . $out . "</p>\n";
+}
+
 function all(): array
 {
     static $cache = null;
@@ -127,7 +150,7 @@ a{color:var(--link)}a:focus-visible{outline:3px solid #1637b8;outline-offset:2px
 {$banner}<div class="links"><a href="/patient">← Informations pour le patient et l'entourage</a></div>
 <h1>{$h1}</h1>
 HTML
-        . body_html($fiche)
+        . body_html($fiche) . author_html($fiche)
         . '<p class="small">Ces informations sont générales et <strong>indicatives</strong> : l\'équipe de médecine nucléaire peut donner des consignes différentes, adaptées au contexte particulier d\'un patient : <strong>ce sont les consignes de l\'équipe qui sont à appliquer</strong>. En cas de doute, contactez-la. <a href="/legal">Mentions légales</a></p>'
         . $review . "\n</main>\n</body>\n</html>\n";
 }
