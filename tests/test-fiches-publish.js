@@ -16,13 +16,15 @@ const start = async (tmp) => {
   for (const d of ['public', 'backend', 'core']) fs.cpSync(path.join(ROOT, d), path.join(tmp, d), { recursive: true });
   const dataFile = path.join(tmp, 'backend/src/lib/fiches_data.php');
   const original = fs.readFileSync(dataFile, 'utf8');
-  // 1. État du dépôt : les deux fiches de l'iode 131 sont publiées, Pluvicto et Lutathera en brouillon
+  // 1. État du dépôt : les deux fiches de l'iode 131 et Pluvicto sont publiées, Lutathera en brouillon
   let srv = await start(tmp);
   const calcUrl = () => fetch(`${BASE}/patient/iode-131-hyperthyroidie`).then((r) => r.text()).then((h) => (h.match(/href="([^"]*)\?isotope=/) || [])[1]);
   let idx = await (await fetch(`${BASE}/patient`)).text(); const gen = await (await fetch(`${BASE}/patient/comprendre-les-consignes`)).text();
   t('fiche générale : avis « calculateur destiné aux professionnels de santé » en haut, consignes de l\'équipe', /class="notice"[^>]*>[\s\S]{0,200}professionnels de santé[\s\S]{0,300}consignes données par votre équipe/.test(gen));
-  t('fiches publiées listées (iode : hyperthyroïdie, cancer) ; brouillons (lutétium) ni listés ni liés', /href="\/patient\/iode-131-hyperthyroidie"/.test(idx) && /href="\/patient\/iode-131-cancer-thyroide"/.test(idx) && !/lutetium-177/.test(idx) && idx.indexOf('/patient/comprendre-les-consignes') < idx.indexOf('/patient/iode-131'));
-  t('brouillon : /patient/lutetium-177-psma répond 404', (await fetch(`${BASE}/patient/lutetium-177-psma`)).status === 404);
+  t('fiches publiées listées (iode, Pluvicto) ; brouillon (Lutathera) ni listé ni lié', /href="\/patient\/iode-131-hyperthyroidie"/.test(idx) && /href="\/patient\/iode-131-cancer-thyroide"/.test(idx) && /href="\/patient\/lutetium-177-psma"/.test(idx) && !/lutetium-177-dotatate/.test(idx) && idx.indexOf('/patient/comprendre-les-consignes') < idx.indexOf('/patient/iode-131'));
+  t('brouillon : /patient/lutetium-177-dotatate répond 404', (await fetch(`${BASE}/patient/lutetium-177-dotatate`)).status === 404);
+  const pl = await (await fetch(`${BASE}/patient/lutetium-177-psma`)).text(); const plImgs = [...pl.matchAll(/<img src="(\/img\/[^"]+)"/g)];
+  t('fiche Pluvicto : date, cinq illustrations servies, lien vers la fiche générale, notes de relecture absentes', /datetime="2026-12-24"/.test(pl) && plImgs.length === 5 && (await Promise.all(plImgs.map(async (m) => { const r = await fetch(BASE + m[1]); await r.arrayBuffer(); return r.status === 200; }))).every(Boolean) && /href="\/patient\/comprendre-les-consignes"/.test(pl) && !/Points à vérifier|BROUILLON/.test(pl));
   const io = await (await fetch(`${BASE}/patient/iode-131-hyperthyroidie`)).text(); const ld = JSON.parse(io.match(/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'][0];
   t('fiche : auteur et date affichés, repris dans les données structurées', /Rédigé par le Dr Jean Cyril Bourre, médecin nucléaire\. Dernière mise à jour : <time datetime="2026-11-25">25 novembre 2026<\/time>/.test(io) && ld.author.name === 'Jean Cyril Bourre' && ld.dateModified === '2026-11-25');
   const figs = [...io.matchAll(/<img src="(\/img\/[^"]+)"[^>]* alt="([^"]{40,})"/g)];
@@ -36,20 +38,18 @@ const start = async (tmp) => {
   t('règle /calculateur absente du .htaccess : calculateur à /, liens et canonique vers /', /id="resultsBody"/.test(old) && old.includes(`<link rel="canonical" href="${BASE}/" />`) && (await calcUrl()) === '/' && !/\/calculateur/.test(oldGen + oldSm) && (oldSm.match(new RegExp(`<loc>${BASE}/</loc>`, 'g')) || []).length === 1);
   fs.rmSync(path.join(tmp, 'public/.htaccess'));
   srv.kill(); await new Promise((r) => setTimeout(r, 300));
-  // 2. On publie en plus la fiche « Pluvicto » (Lutathera reste en brouillon)
-  const published = original.replace(/('slug' => 'lutetium-177-psma',[\s\S]*?'status' => )'draft'/, "$1'published'");
-  t('(préparation) statut de la fiche Pluvicto passé à « published »', published !== original);
+  // 2. On publie en plus la fiche « Lutathera »
+  const published = original.replace(/('slug' => 'lutetium-177-dotatate',[\s\S]*?'status' => )'draft'/, "$1'published'");
+  t('(préparation) statut de la fiche Lutathera passé à « published »', published !== original);
   fs.writeFileSync(dataFile, published);
   srv = await start(tmp);
   idx = await (await fetch(`${BASE}/patient`)).text();
-  t('trois fiches publiées listées sur /patient avec leur lien', /href="\/patient\/lutetium-177-psma"/.test(idx) && /href="\/patient\/iode-131-hyperthyroidie"/.test(idx) && /href="\/patient\/iode-131-cancer-thyroide"/.test(idx));
-  t('fiche en brouillon (Lutathera) : ni listée ni liée', !/lutetium-177-dotatate/.test(idx));
-  const fr = await fetch(`${BASE}/patient/lutetium-177-psma`); const html = await fr.text();
-  t('fiche publiée : 200, indexable, canonique absolue, FAQ structurée', fr.status === 200 && !/noindex/.test(html) && /rel="canonical" href="[^"]+\/patient\/lutetium-177-psma"/.test(html) && /FAQPage/.test(html));
+  t('quatre fiches publiées listées sur /patient avec leur lien', /href="\/patient\/lutetium-177-dotatate"/.test(idx) && /href="\/patient\/lutetium-177-psma"/.test(idx) && /href="\/patient\/iode-131-hyperthyroidie"/.test(idx) && /href="\/patient\/iode-131-cancer-thyroide"/.test(idx));
+  const fr = await fetch(`${BASE}/patient/lutetium-177-dotatate`); const html = await fr.text();
+  t('fiche publiée : 200, indexable, canonique absolue, FAQ structurée', fr.status === 200 && !/noindex/.test(html) && /rel="canonical" href="[^"]+\/patient\/lutetium-177-dotatate"/.test(html) && /FAQPage/.test(html));
   t('fiche publiée : pas de bandeau « brouillon » ni de points de relecture ; sans date renseignée, l\'auteur seul', /médecin nucléaire\.<\/p>/.test(html) && !/BROUILLON/.test(html) && !/Points à vérifier/.test(html));
-  t('brouillon voisin (Lutathera) : toujours 404', (await fetch(`${BASE}/patient/lutetium-177-dotatate`)).status === 404);
   const sm = await (await fetch(`${BASE}/sitemap.xml`)).text();
-  t('plan du site : les fiches publiées y figurent, pas le brouillon Lutathera', /\/patient\/iode-131-cancer-thyroide</.test(sm) && /\/patient\/iode-131-hyperthyroidie</.test(sm) && /\/patient\/lutetium-177-psma</.test(sm) && !/lutetium-177-dotatate/.test(sm));
+  t('plan du site : toutes les fiches publiées y figurent', /\/patient\/iode-131-cancer-thyroide</.test(sm) && /\/patient\/iode-131-hyperthyroidie</.test(sm) && /\/patient\/lutetium-177-psma</.test(sm) && /lutetium-177-dotatate</.test(sm));
   srv.kill(); fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`\n${pass} réussis, ${fail} échec(s)`); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });
