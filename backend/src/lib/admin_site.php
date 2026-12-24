@@ -263,6 +263,9 @@ function do_site(): bool
     if ($flash) {
         $out .= '<p class="msg ' . ($flash['ok'] ? 'ok' : 'ko') . '">' . h($flash['message']) . '</p>';
     }
+    if (!ensure_site_htaccess()) {
+        $out .= '<p class="msg ko">Des règles manquent dans le <code>.htaccess</code> du site (accueil, <code>/patient</code>, <code>/en/</code>, <code>/de/</code>) et ce fichier n\'est pas modifiable : rendez-le modifiable puis rechargez cette page, ou lancez <code>update.php</code>.</p>';
+    }
     $v = $status['version'];
     $out .= '<section class="card"><h2>Version installée</h2>';
     $out .= $v

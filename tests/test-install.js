@@ -126,7 +126,7 @@ const msg = (html) => (html.match(/<p class="msg">([^<]*)</) || [])[1] || '';
     const sm = await fetch(`${BASE}/sitemap.xml`); const smt = await sm.text();
     t('plan du site : accueil et mentions légales avec date de modification', sm.status === 200 && /xml/.test(sm.headers.get('content-type') || '') && smt.includes(`<loc>${BASE}/</loc>`) && smt.includes(`<loc>${BASE}/legal</loc>`) && (smt.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g) || []).length === 2);
     const rb = await (await fetch(`${BASE}/robots.txt`)).text(); const og = await fetch(`${BASE}/og-image.png`);
-    t('robots.txt : tout autorisé sauf API et modèles, configuration de la page accessible, plan du site déclaré', /^Allow: \/$/m.test(rb) && /^Disallow: \/api\/$/m.test(rb) && /^Allow: \/api\/config\$$/m.test(rb) && /^Disallow: \/downloads\/$/m.test(rb) && /^Sitemap: .*\/sitemap\.xml$/m.test(rb) && !/\/auth/.test(rb));
+    t('robots.txt : tout autorisé sauf API et modèles, configuration de la page accessible, plan du site déclaré', /^Allow: \/$/m.test(rb) && /^Disallow: \/api\/$/m.test(rb) && /^Allow: \/api\/config$/m.test(rb) && /^Allow: \/api\/public-config$/m.test(rb) && /^Disallow: \/downloads\/$/m.test(rb) && /^Sitemap: .*\/sitemap\.xml$/m.test(rb) && !/\/auth/.test(rb));
     t('image de partage et icône servies', og.status === 200 && /png/.test(og.headers.get('content-type') || '') && (await fetch(`${BASE}/favicon.ico`)).status === 200);
     t('pages secondaires en « noindex » (test API...)', (await (await fetch(`${BASE}/test-api`)).text()).includes('noindex'));
   }

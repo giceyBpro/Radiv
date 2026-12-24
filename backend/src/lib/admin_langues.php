@@ -32,22 +32,35 @@ function langues_card(string $csrf): string
     return $out . '</table><p><button type="submit">Enregistrer les langues</button></p></form></section>';
 }
 
-/** Ajoute à la fin du .htaccess racine les règles qui manquent pour l'accueil par l'API (drapeaux) et /en/ /de/ (mêmes blocs qu'install.php). Renvoie true si tout est en place. */
-function ensure_langues_htaccess(): bool
+// Règles du .htaccess racine qui font passer l'accueil, /patient et /en/ /de/ par l'API PHP : mêmes blocs qu'install.php (vérifié par
+// tests/check-shared-code.js).
+function site_htaccess_blocks(): array
 {
-    $ht = rtrim(\Radiv\Config\web_root(), '/') . '/.htaccess';
     $seo = '# /seo (accueil, mentions légales et plan du site par l\'API PHP) v1';
+    $patient = '# /patient (pages d\'information par l\'API PHP) v1';
     $langs = '# /langues (calculateur traduit par l\'API PHP) v1';
-    $blocks = [
+    return [
         $seo => $seo . "\nRewriteEngine On\nRewriteRule ^(index\\.html)?$ api/index.php [L]\nRewriteRule ^mentions-legales\\.html$ api/index.php [L]\nRewriteRule ^sitemap\\.xml$ api/index.php [L]\n",
+        $patient => $patient . "\nRewriteEngine On\nRewriteRule ^patient(\\.html|/.*)?$ api/index.php [L]\n",
         $langs => $langs . "\nRewriteEngine On\nRewriteRule ^(en|de)/?$ api/index.php [L]\n",
     ];
-    $current = is_file($ht) ? (string) @file_get_contents($ht) : '';
+}
+
+// Ajoute à la fin du .htaccess racine les blocs qui manquent, sans toucher au reste. Les mises à jour de /auth ne remplacent jamais ce
+// fichier : la page Site répare donc elle-même un site installé avant ces règles. Sans .htaccess (autre serveur qu'Apache) : rien à faire.
+// Renvoie false si des règles manquent et que le fichier n'est pas modifiable.
+function ensure_site_htaccess(): bool
+{
+    $ht = rtrim(\Radiv\Config\web_root(), '/') . '/.htaccess';
+    if (!is_file($ht)) return true;
+    $current = (string) @file_get_contents($ht);
     $add = '';
-    foreach ($blocks as $marker => $block) if (strpos($current, $marker) === false) $add .= "\n" . $block;
+    foreach (site_htaccess_blocks() as $marker => $block) if (strpos($current, $marker) === false) $add .= "\n" . $block;
     if ($add === '') return true;
-    if (!is_file($ht) ? !is_writable(dirname($ht)) : !is_writable($ht)) return false;
-    return @file_put_contents($ht, rtrim($current, "\n") . "\n" . $add, LOCK_EX) !== false;
+    if ($current === '' || !is_writable($ht)) return false; // illisible ou protégé : ne rien écrire à l'aveugle
+    if (@file_put_contents($ht, (str_ends_with($current, "\n") ? '' : "\n") . $add, FILE_APPEND | LOCK_EX) === false) return false;
+    error_log('[ADMIN] .htaccess racine complété (règles du site manquantes).');
+    return true;
 }
 
 function do_langues(): bool
@@ -62,7 +75,7 @@ function do_langues(): bool
     $ok = I18n\save($wanted);
     if ($ok) Updater\journal(['action' => 'langues', 'by' => $admin['email'], 'languages' => $wanted, 'ok' => true]);
     $message = $ok ? 'Langues enregistrées.' : 'Enregistrement impossible (dossier de données non accessible en écriture ?).';
-    if ($ok && array_filter($wanted, static fn($s) => !empty($s['site'])) && !ensure_langues_htaccess()) {
+    if ($ok && array_filter($wanted, static fn($s) => !empty($s['site'])) && !ensure_site_htaccess()) {
         $message .= ' Règle /en/ /de/ non ajoutée au .htaccess (fichier non modifiable) : ajoutez « RewriteRule ^(en|de)/?$ api/index.php [L] » après « RewriteEngine On ».';
     }
     Session\flash_set(['ok' => $ok, 'message' => $message]);
