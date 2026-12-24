@@ -151,6 +151,10 @@ return [
                 "Des <strong>prises de sang</strong> (cellules du sang, reins, foie) sont faites avant et pendant le traitement.",
                 "Selon les centres, des <strong>images</strong> peuvent être réalisées après l'administration, pour voir où le produit s'est fixé. Elles sont faites avant votre sortie, ou nécessitent de revenir le lendemain.",
             ]],
+            ['h' => "Des dates à respecter impérativement", 'level' => 3, 'p' => [
+                "Votre traitement est <strong>commandé à l'avance, spécialement pour vous</strong>, pour une date précise. Sa radioactivité diminue en permanence : il ne peut pas être conservé pour plus tard, <strong>même pour le lendemain</strong>. Si vous êtes absent, la dose préparée pour vous risque d'être perdue et votre traitement retardé.",
+                "Il est donc impératif de respecter le planning établi avec l'équipe : <strong>être présent à tous les rendez-vous</strong> et <strong>faire les prises de sang et les examens de suivi aux dates demandées</strong>. En cas d'empêchement ou de problème de santé, prévenez l'équipe <strong>le plus tôt possible</strong>.",
+            ]],
             ['h' => "Effets à connaître", 'level' => 3, 'p' => [
                 "Les effets les plus fréquents sont la <strong>fatigue</strong>, la <strong>sécheresse de la bouche</strong>, les <strong>nausées</strong>, la <strong>baisse des globules rouges (anémie)</strong>, la baisse de l'appétit et la constipation. Le traitement peut aussi faire baisser les autres cellules du sang et peser sur le fonctionnement des reins, d'où la surveillance régulière. Signalez à votre équipe toute fatigue inhabituelle, pâleur, essoufflement ou signe d'infection.",
             ]],
