@@ -73,8 +73,9 @@ externe pointait vers elles, et elles ne sont liées depuis aucune page publique
 - **Fiches patient** (`/patient/<fiche>`) : auteur et date du texte affichés en bas de page et repris dans le JSON-LD et le plan du site, image de partage du site. La date est le champ `updated` de
   `fiches_data.php` : à changer seulement quand le texte de la fiche change. Référencement : `MedicalWebPage` (maladie, public « Patient », date de relecture, images), fil d'Ariane, titres de 60 caractères au plus,
   illustrations dans le plan du site, liens entre les fiches (« Autres fiches d'information ») et depuis la page de garde.
-- **Fiche générale : patient ou patiente.** Chaque illustration de `/patient/comprendre-les-consignes` existe en deux versions, `img/<nom>.webp` (homme) et `img/<nom>-patiente.webp` (femme). Le serveur tire
-  une série au sort à chaque ouverture, la même pour toute la page ; cette page est servie en `private, no-cache`. S'il manque une seule image de la patiente, seule la série de l'homme est servie. Les deux séries sont dans le plan du site.
+- **Fiche générale : séries d'illustrations.** Les six illustrations de `/patient/comprendre-les-consignes` existent en plusieurs séries : `img/<nom>.webp` (homme), puis `-serie-2` (femme), `-serie-3` (homme) et `-serie-4` (femme).
+  À chaque ouverture, le serveur tire homme ou femme à parts égales, puis la série : 4 chances sur 5 pour les séries 3 et 4, 1 sur 5 pour les deux premières (`SERIES` dans `fiches.php`). Une seule série par page ; une série à laquelle il manque
+  un fichier n'est ni affichée ni inscrite au plan du site (c'est le cas de la série 4 tant qu'elle n'a pas ses six images). La page est servie en `private, no-cache`.
 - **`sitemap.xml`** est servi par le backend (toutes les pages indexables, avec leur date de dernière modification) ; `install.php` en écrit aussi une version statique
   de repli.
 - **`robots.txt`** : tout est autorisé sauf `/api/` (les deux adresses `/api/config` et `/api/public-config` restent lisibles, y compris avec `?lang=…` pour `/en/` et `/de/`, pour que les robots puissent afficher la

@@ -58,8 +58,8 @@ function render(string $publicPath, string $lang = 'fr'): ?string
     // (avis + style qui masque la page, levé par un script) est retiré, pour que les robots sans JavaScript lisent le vrai contenu.
     $html = (string) preg_replace('#<!--MAINTENANCE-GATE-->.*?<!--/MAINTENANCE-GATE-->#s', '', $html);
     if (str_contains($html, '<!--FICHES-->')) $html = str_replace('<!--FICHES-->', \Radiv\Fiches\others_html('comprendre-les-consignes'), $html);
-    // Fiche générale : illustrations avec un patient ou avec une patiente, tirées au sort une fois pour toute la page à chaque ouverture.
-    if ($publicPath === GENERALE && random_int(0, 1) === 1) $html = \Radiv\Fiches\with_patiente($html);
+    // Fiche générale : série d'illustrations tirée au sort une fois pour toute la page à chaque ouverture.
+    if ($publicPath === GENERALE) $html = \Radiv\Fiches\with_serie($html, \Radiv\Fiches\draw_serie($html));
     $html = str_replace('href="/calculateur"', 'href="' . \Radiv\Accueil\calc_path() . '"', $html);
     // Calculateur : langue demandée (textes traduits, sélecteur de drapeaux) ; les autres pages restent en français.
     if ($publicPath === '/calculateur') $html = \Radiv\I18n\render_home($html, $lang);
@@ -193,12 +193,13 @@ function sitemap(): ?string
     foreach (PAGES as $path => [$file, $priority, $freq]) {
         $full = $file === '' ? __DIR__ . '/accueil.php' : rtrim(Config\web_root(), '/') . '/' . $file;
         if (!is_file($full) || ($path === '/' && !\Radiv\Accueil\ready())) continue;
-        // Fiche générale : les deux séries d'illustrations (la page n'en montre qu'une à la fois).
+        // Fiche générale : toutes les séries complètes d'illustrations (la page n'en montre qu'une à la fois).
         $images = '';
         if ($path === GENERALE) {
             $html = (string) @file_get_contents($full);
-            preg_match_all('#<img src="(/img/[a-z0-9-]+\.webp)"#', $html, $m);
-            foreach (array_merge($m[1], array_values(\Radiv\Fiches\patiente_images($html))) as $img) $images .= '    <image:image><image:loc>' . esc($site . $img) . '</image:loc></image:image>' . "\n";
+            foreach (array_keys(\Radiv\Fiches\SERIES) as $serie) {
+                foreach (\Radiv\Fiches\serie_images($html, $serie) as $img) $images .= '    <image:image><image:loc>' . esc($site . $img) . '</image:loc></image:image>' . "\n";
+            }
         }
         // Le calculateur existe dans chaque langue active du calculateur, avec les liens « hreflang » vers les autres versions.
         foreach ($path === '/calculateur' ? $langs : ['fr'] as $code) {

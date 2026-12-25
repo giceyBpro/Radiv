@@ -81,28 +81,47 @@ function images(array $fiche): array
     return array_values(array_map(static fn (string $n): string => '/img/' . $n . '.webp', $names));
 }
 
-// Fiche générale : adresses de ses illustrations dans patient.html (série avec un patient) => même illustration avec une patiente
-// (public/img/<nom>-patiente.webp, 1152 × 864). Vide si une seule manque : jamais deux personnes différentes sur la même page.
-function patiente_images(string $html): array
+// Fiche générale : séries d'illustrations, une seule par page. Clé = fin du nom de fichier (public/img/<nom><clé>.webp ; '' = images de patient.html),
+// valeur = [personne traitée, poids du tirage]. Séries autres que '' : 1152 × 864.
+const SERIES = ['' => ['homme', 1], '-serie-2' => ['femme', 1], '-serie-3' => ['homme', 4], '-serie-4' => ['femme', 4]];
+
+// Images d'une série : adresse dans patient.html => adresse dans la série. Vide s'il en manque une seule : jamais de personnages mélangés sur une page.
+function serie_images(string $html, string $serie): array
 {
     preg_match_all('#<img src="(/img/[a-z0-9-]+)\.webp"#', $html, $m);
     $map = [];
     foreach (array_unique($m[1]) as $base) {
-        if (!is_file(rtrim(Config\web_root(), '/') . $base . '-patiente.webp')) return [];
-        $map[$base . '.webp'] = $base . '-patiente.webp';
+        if (!is_file(rtrim(Config\web_root(), '/') . $base . $serie . '.webp')) return [];
+        $map[$base . '.webp'] = $base . $serie . '.webp';
     }
     return $map;
 }
 
-// La même page avec les illustrations de la patiente (adresses, dimensions et texte alternatif de la première image).
-function with_patiente(string $html): string
+// Tirage : homme ou femme à parts égales, puis une de ses séries complètes selon les poids.
+function draw_serie(string $html): string
 {
-    $map = patiente_images($html);
+    $pool = [];
+    foreach (SERIES as $serie => [$who, $weight]) {
+        if (serie_images($html, $serie)) $pool[$who][$serie] = $weight;
+    }
+    if (!$pool) return '';
+    $series = $pool[array_rand($pool)];
+    $n = random_int(1, array_sum($series));
+    foreach ($series as $serie => $weight) {
+        $n -= $weight;
+        if ($n <= 0) return $serie;
+    }
+    return '';
+}
+
+// La page avec les illustrations de la série (adresses, dimensions et texte alternatif de la première image).
+function with_serie(string $html, string $serie): string
+{
+    $map = $serie === '' ? [] : serie_images($html, $serie);
     if (!$map) return $html;
-    return strtr($html, $map + [
-        'width="1448" height="1086"' => 'width="1152" height="864"',
-        'un patient sort du service de médecine nucléaire, entouré de ses proches. Pendant quelques jours, il émet' => 'une patiente sort du service de médecine nucléaire, entourée de ses proches. Pendant quelques jours, elle émet',
-    ]);
+    $map['width="1448" height="1086"'] = 'width="1152" height="864"';
+    if (SERIES[$serie][0] === 'femme') $map['un patient sort du service de médecine nucléaire, entouré de ses proches. Pendant quelques jours, il émet'] = 'une patiente sort du service de médecine nucléaire, entourée de ses proches. Pendant quelques jours, elle émet';
+    return strtr($html, $map);
 }
 
 // Liens vers les autres pages d'information, en bas de chaque fiche (jamais un brouillon). $slug : page affichée.
