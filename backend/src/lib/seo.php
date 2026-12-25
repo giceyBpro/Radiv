@@ -193,11 +193,12 @@ function sitemap(): ?string
     foreach (PAGES as $path => [$file, $priority, $freq]) {
         $full = $file === '' ? __DIR__ . '/accueil.php' : rtrim(Config\web_root(), '/') . '/' . $file;
         if (!is_file($full) || ($path === '/' && !\Radiv\Accueil\ready())) continue;
-        // Fiche générale : toutes les séries complètes d'illustrations (la page n'en montre qu'une à la fois).
+        // Fiche générale : les séries d'illustrations affichées (la page n'en montre qu'une à la fois).
         $images = '';
         if ($path === GENERALE) {
             $html = (string) @file_get_contents($full);
-            foreach (array_keys(\Radiv\Fiches\SERIES) as $serie) {
+            foreach (\Radiv\Fiches\SERIES as $serie => [, $weight]) {
+                if ($weight === 0) continue;
                 foreach (\Radiv\Fiches\serie_images($html, $serie) as $img) $images .= '    <image:image><image:loc>' . esc($site . $img) . '</image:loc></image:image>' . "\n";
             }
         }

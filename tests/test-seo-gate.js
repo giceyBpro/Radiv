@@ -25,22 +25,22 @@ const t = (n, c, d = '') => { if (c) { pass += 1; console.log(`OK    ${n}`); } e
   res = await fetch(`${BASE}/patient/comprendre-les-consignes`); html = await res.text();
   t('fiche générale : 200, titre propre, canonique, indexable', res.status === 200 && /<title>Radiothérapie interne : consignes/.test(html) && /rel="canonical" href="[^"]+\/patient\/comprendre-les-consignes"/.test(html) && !/noindex/.test(html));
   t('page Informations : contenu public, lien vers le calculateur, pas de calculateur', /Et le risque de contamination/.test(html) && /href="\/calculateur"/.test(html) && !/id="resultsBody"/.test(html));
-  // Séries d'illustrations tirées au sort à chaque ouverture : jamais mélangées, seules les séries complètes (6 fichiers) sortent.
+  // Séries d'illustrations tirées au sort à chaque ouverture : jamais mélangées, seules les séries actives (3 et 4) sortent, les autres sont en réserve.
   const cache = res.headers.get('cache-control'); const series = {}; const count = {}; let mixed = 0;
-  for (let i = 0; i < 240; i += 1) {
+  for (let i = 0; i < 60; i += 1) {
     const h = await (await fetch(`${BASE}/patient/comprendre-les-consignes`)).text();
     const s = [...new Set([...h.matchAll(/(?:src|href)="\/img\/[a-z0-9-]+?(-serie-\d)?\.webp"/g)].map((m) => m[1] || ''))];
     if (s.length !== 1) mixed += 1; else { series[s[0]] = h; count[s[0]] = (count[s[0]] || 0) + 1; }
   }
-  const files = fs.readdirSync(path.join(ROOT, 'public/img')); const complete = ['', '-serie-2', '-serie-3', '-serie-4'].filter((s) => s === '' || files.filter((f) => f.endsWith(`${s}.webp`)).length === 6);
-  t('fiche générale : séries complètes tirées au hasard, sans mélange, page redemandée à chaque ouverture', mixed === 0 && Object.keys(series).sort().join() === complete.join() && /no-cache/.test(cache), `${JSON.stringify(count)} mélanges ${mixed} ${cache}`);
-  t('fiche générale : série 3 plus fréquente que la série d\'origine, texte alternatif accordé', count['-serie-3'] > count[''] && Object.entries(series).every(([s, h]) => (/-[24]$/.test(s) ? /une patiente sort[^"]*entourée[^"]*elle émet/ : /un patient sort[^"]*il émet/).test(h)), JSON.stringify(count));
+  const complete = ['-serie-3', '-serie-4'];
+  t('fiche générale : séries actives tirées au hasard, sans mélange, page redemandée à chaque ouverture', mixed === 0 && Object.keys(series).sort().join() === complete.join() && /no-cache/.test(cache), `${JSON.stringify(count)} mélanges ${mixed} ${cache}`);
+  t('fiche générale : texte alternatif accordé à la personne affichée', Object.entries(series).every(([s, h]) => (/-[24]$/.test(s) ? /une patiente sort[^"]*entourée[^"]*elle émet/ : /un patient sort[^"]*il émet/).test(h)), JSON.stringify(count));
   const imgs = Object.values(series).flatMap((h) => [...h.matchAll(/<img src="(\/img\/[a-z0-9-]+\.webp)" width="(?:1448|1152)" height="(?:1086|864)" alt="([^"]{40,})"/g)]);
   const codes = await Promise.all(imgs.map(async (m) => { const r = await fetch(BASE + m[1]); return r.status === 200 && /image\/webp/.test(r.headers.get('content-type') || '') && (await r.arrayBuffer()).byteLength < 250000; }));
   t('page Informations : 6 illustrations par série avec texte alternatif, fichiers WebP servis et légers', imgs.length === 6 * complete.length && new Set(imgs.map((m) => m[1])).size === imgs.length && codes.every(Boolean), String(imgs.length));
   t('illustrations : première image non différée, les cinq autres en chargement différé', !/riv-patient-entourage-informations(?:-serie-\d)?\.webp"[^>]*loading="lazy"/.test(html) && (html.match(/loading="lazy"/g) || []).length === 5);
   const sm = await (await fetch(`${BASE}/sitemap.xml`)).text();
-  t('plan du site : toutes les séries d\'illustrations de la fiche générale', imgs.every((m) => sm.includes(`<image:loc>${BASE}${m[1]}</image:loc>`)));
+  t('plan du site : séries affichées de la fiche générale, sans celles en réserve', !/qui-determine-les-consignes(-serie-2)?\.webp/.test(sm) && imgs.every((m) => sm.includes(`<image:loc>${BASE}${m[1]}</image:loc>`)));
   const rd1 = await fetch(`${BASE}/informations`, { redirect: 'manual' }); const rd2 = await fetch(`${BASE}/informations/iode-131-hyperthyroidie`, { redirect: 'manual' });
   t('ancienne adresse /informations : redirection permanente vers /patient (fiches comprises)', rd1.status === 301 && rd1.headers.get('location') === '/patient' && rd2.status === 301 && rd2.headers.get('location') === '/patient/iode-131-hyperthyroidie');
   t('plan du site : accueil, calculateur, patient, fiche générale et mentions légales', sm.includes(`<loc>${BASE}/</loc>`) && /<loc>[^<]+\/calculateur<\/loc>/.test(sm) && /<loc>[^<]+\/comprendre-les-consignes<\/loc>/.test(sm) && /<loc>[^<]+\/patient<\/loc>/.test(sm) && /<loc>[^<]+\/legal<\/loc>/.test(sm));

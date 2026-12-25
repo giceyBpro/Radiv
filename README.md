@@ -74,7 +74,7 @@ externe pointait vers elles, et elles ne sont liées depuis aucune page publique
   `fiches_data.php` : à changer seulement quand le texte de la fiche change. Référencement : `MedicalWebPage` (maladie, public « Patient », date de relecture, images), fil d'Ariane, titres de 60 caractères au plus,
   illustrations dans le plan du site, liens entre les fiches (« Autres fiches d'information ») et depuis la page de garde.
 - **Fiche générale : séries d'illustrations.** Les six illustrations de `/patient/comprendre-les-consignes` existent en plusieurs séries : `img/<nom>.webp` (homme), puis `-serie-2` (femme), `-serie-3` (homme) et `-serie-4` (femme).
-  À chaque ouverture, le serveur tire homme ou femme à parts égales, puis la série : 4 chances sur 5 pour les séries 3 et 4, 1 sur 5 pour les deux premières (`SERIES` dans `fiches.php`). Une seule série par page ; une série à laquelle il manque
+  À chaque ouverture, le serveur tire la série 3 ou la série 4, à parts égales ; les deux premières sont en réserve, non affichées (poids 0 dans `SERIES`, `fiches.php`). Une seule série par page ; une série en réserve ou à laquelle il manque
   un fichier n'est ni affichée ni inscrite au plan du site. La page est servie en `private, no-cache`.
 - **`sitemap.xml`** est servi par le backend (toutes les pages indexables, avec leur date de dernière modification) ; `install.php` en écrit aussi une version statique
   de repli.

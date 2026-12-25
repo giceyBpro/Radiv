@@ -82,8 +82,8 @@ function images(array $fiche): array
 }
 
 // Fiche générale : séries d'illustrations, une seule par page. Clé = fin du nom de fichier (public/img/<nom><clé>.webp ; '' = images de patient.html),
-// valeur = [personne traitée, poids du tirage]. Séries autres que '' : 1152 × 864.
-const SERIES = ['' => ['homme', 1], '-serie-2' => ['femme', 1], '-serie-3' => ['homme', 4], '-serie-4' => ['femme', 4]];
+// valeur = [personne traitée, poids du tirage ; 0 = en réserve, non affichée]. Séries autres que '' : 1152 × 864.
+const SERIES = ['' => ['homme', 0], '-serie-2' => ['femme', 0], '-serie-3' => ['homme', 1], '-serie-4' => ['femme', 1]];
 
 // Images d'une série : adresse dans patient.html => adresse dans la série. Vide s'il en manque une seule : jamais de personnages mélangés sur une page.
 function serie_images(string $html, string $serie): array
@@ -97,12 +97,12 @@ function serie_images(string $html, string $serie): array
     return $map;
 }
 
-// Tirage : homme ou femme à parts égales, puis une de ses séries complètes selon les poids.
+// Tirage : homme ou femme à parts égales, puis une de ses séries complètes selon les poids. Aucune série active complète : images de patient.html.
 function draw_serie(string $html): string
 {
     $pool = [];
     foreach (SERIES as $serie => [$who, $weight]) {
-        if (serie_images($html, $serie)) $pool[$who][$serie] = $weight;
+        if ($weight > 0 && serie_images($html, $serie)) $pool[$who][$serie] = $weight;
     }
     if (!$pool) return '';
     $series = $pool[array_rand($pool)];
