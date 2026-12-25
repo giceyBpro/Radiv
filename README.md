@@ -75,7 +75,7 @@ externe pointait vers elles, et elles ne sont liées depuis aucune page publique
   illustrations dans le plan du site, liens entre les fiches (« Autres fiches d'information ») et depuis la page de garde.
 - **Fiche générale : séries d'illustrations.** Les six illustrations de `/patient/comprendre-les-consignes` existent en plusieurs séries : `img/<nom>.webp` (homme), puis `-serie-2` (femme), `-serie-3` (homme) et `-serie-4` (femme).
   À chaque ouverture, le serveur tire homme ou femme à parts égales, puis la série : 4 chances sur 5 pour les séries 3 et 4, 1 sur 5 pour les deux premières (`SERIES` dans `fiches.php`). Une seule série par page ; une série à laquelle il manque
-  un fichier n'est ni affichée ni inscrite au plan du site (c'est le cas de la série 4 tant qu'elle n'a pas ses six images). La page est servie en `private, no-cache`.
+  un fichier n'est ni affichée ni inscrite au plan du site. La page est servie en `private, no-cache`.
 - **`sitemap.xml`** est servi par le backend (toutes les pages indexables, avec leur date de dernière modification) ; `install.php` en écrit aussi une version statique
   de repli.
 - **`robots.txt`** : tout est autorisé sauf `/api/` (les deux adresses `/api/config` et `/api/public-config` restent lisibles, y compris avec `?lang=…` pour `/en/` et `/de/`, pour que les robots puissent afficher la
