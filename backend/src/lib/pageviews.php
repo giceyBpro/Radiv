@@ -12,6 +12,8 @@ use Radiv\Config;
 const SEARCH_ENGINES = '/(^|\.)(google|bing|qwant|ecosia|duckduckgo|yahoo|startpage|lilo)\.[a-z.]+$|^search\.brave\.com$/';
 const BOTS = '/bot|crawl|spider|slurp|preview|inspection|monitor|headless|lighthouse|facebookexternalhit|curl|wget|python|java\/|go-http|axios|^node$|^$/i';
 
+const VIDEO_EVENTS = ['lecture', 'moitie', 'fin']; // étapes de lecture de la vidéo, comptées comme des pages « video:… »
+
 function file_for(string $month): string { return Config\var_dir() . '/pages-' . $month . '.json'; }
 
 function is_bot(string $agent): bool { return preg_match(BOTS, trim($agent)) === 1; }

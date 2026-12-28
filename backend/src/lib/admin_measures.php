@@ -230,12 +230,14 @@ function render_patient(array $q): array
     foreach (Fiches\published_list() as $f) $names['/patient/' . $f['slug']] = $f['tile'][0] . ' : ' . $f['tile'][1];
     $rows = array_fill_keys(array_keys($names), [0, 0, 0]);
     $other = ['/' => 0, '/calculateur' => 0];
+    $video = array_fill_keys(PageViews\VIDEO_EVENTS, 0);
     $perDay = [];
     $perMonth = [];
     foreach ($days as $d => $pages) {
         foreach ($pages as $page => $n) {
             $page = (string) $page;
             if ($page === '/' || $page === '/calculateur') $other[$page] += (int) $n[0];
+            if (str_starts_with($page, 'video:') && isset($video[substr($page, 6)])) $video[substr($page, 6)] += (int) $n[0];
             if (!str_starts_with($page, '/patient')) continue;
             foreach ([0, 1, 2] as $i) $rows[$page][$i] = ($rows[$page][$i] ?? 0) + (int) ($n[$i] ?? 0);
             $perDay[$d] = ($perDay[$d] ?? 0) + (int) $n[0];
@@ -250,7 +252,7 @@ function render_patient(array $q): array
         . '<p class="small">Période : <strong>' . h($label) . '</strong> · heure de Paris · comptage anonyme : totaux par jour, sans adresse IP ni cookie</p></section>'
         . '<div class="stats">' . $card($num($sum(0)), 'Affichages des pages patient')
         . $card($num($sum(1)), 'Arrivées depuis un moteur de recherche') . $card($num($sum(2)), 'Passages de robots (Google, etc.)')
-        . $card($num($other['/']), 'Page de garde') . $card($num($other['/calculateur']), 'Calculateur') . '</div>';
+        . $card($num($video['lecture']), 'Lectures de la vidéo') . $card($num($other['/']), 'Page de garde') . $card($num($other['/calculateur']), 'Calculateur') . '</div>';
     if ($perDay) {
         $first = (new \DateTimeImmutable((string) array_key_first($perDay), paris()))->getTimestamp();
         $out .= '<section class="card"><h2>Affichages des pages patient</h2>'
@@ -260,7 +262,14 @@ function render_patient(array $q): array
     foreach ($rows as $page => $n) {
         $out .= '<tr><td><a href="' . h($page) . '">' . h($names[$page] ?? $page) . '</a></td><td>' . $num($n[0]) . '</td><td>' . $num($n[1]) . '</td><td>' . $num($n[2]) . '</td></tr>';
     }
-    return ['Mesures', $out . '</tbody></table></div><p class="small">Un même visiteur qui revient compte plusieurs fois. Un robot qui se fait passer pour un navigateur est compté comme un visiteur.</p></section>', ['map' => false]];
+    $part = static fn (int $n): string => $video['lecture'] > 0 ? min(100, (int) round($n / $video['lecture'] * 100)) . ' %' : '—';
+    $videoHtml = '<section class="card"><h2>Vidéo « Comprendre les consignes »</h2><div class="scroll"><table><thead><tr><th>Étape</th><th>Nombre</th><th>Part des lectures</th></tr></thead><tbody>'
+        . '<tr><td>Page de la vidéo affichée</td><td>' . $num($rows['/patient/video-consignes'][0]) . '</td><td>—</td></tr>';
+    foreach (['lecture' => 'Lecture lancée', 'moitie' => 'Au moins la moitié regardée', 'fin' => 'Regardée presque en entier (90 %)'] as $event => $text) {
+        $videoHtml .= '<tr><td>' . $text . '</td><td>' . $num($video[$event]) . '</td><td>' . $part($video[$event]) . '</td></tr>';
+    }
+    $videoHtml .= '</tbody></table></div><p class="small">Chaque étape compte une fois par ouverture de la page ; les passages sautés ne comptent pas.</p></section>';
+    return ['Mesures', $out . '</tbody></table></div><p class="small">Un même visiteur qui revient compte plusieurs fois. Un robot qui se fait passer pour un navigateur est compté comme un visiteur.</p></section>' . $videoHtml, ['map' => false]];
 }
 
 // Histogramme SVG (aucune bibliothèque) : par jour (Europe/Paris) pour ≤ 100 jours, sinon par mois.

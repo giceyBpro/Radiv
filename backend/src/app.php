@@ -73,8 +73,10 @@ use Radiv\IsotopeLabels;
 use Radiv\Json;
 use Radiv\Maintenance;
 use Radiv\Measurements;
+use Radiv\PageViews;
 use Radiv\Providers;
 use Radiv\Seo;
+use Radiv\Session;
 use Radiv\Sfmn;
 use Radiv\SfmnAudit;
 use Radiv\Store;
@@ -191,6 +193,14 @@ try {
                 'ip_geo' => Geo\resolve($ip),
             ] + ($caller['id'] !== null ? ['provider_id' => $caller['id']] : []) + ($provider !== null ? ['provider' => $provider] : []) + ($level === 'full' ? ['input' => Measurements\sanitize_input($payload), 'result' => $result] : []));
         }
+        exit;
+    }
+
+    // Lecture de la vidéo d'information (envoyé par sa page) : total anonyme par jour, comme les affichages de pages. Réponse toujours vide.
+    if ($method === 'POST' && $path === '/api/video-vue') {
+        $event = (string) Http\read_body(16);
+        if (in_array($event, PageViews\VIDEO_EVENTS, true) && Session\same_origin_request() && Store\rate_limit_hit('video', Http\client_ip(), 30)) PageViews\record('video:' . $event);
+        http_response_code(204);
         exit;
     }
 
