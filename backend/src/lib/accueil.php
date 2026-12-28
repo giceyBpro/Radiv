@@ -19,6 +19,24 @@ const LOGO = '<svg class="brand-mark" viewBox="30 20 190 200" aria-hidden="true"
 // Dessin au trait de la moitié « soignant » : calculatrice et fiche de consignes.
 const DESSIN_SOIGNANT = '<svg class="trait" viewBox="0 0 330 190" aria-hidden="true" focusable="false" fill="none" stroke="#1c4fb0" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect x="52" y="18" width="116" height="154" rx="9" fill="#fff"/><rect x="66" y="32" width="88" height="32" rx="4" fill="#eaf1fc"/><text x="146" y="55" text-anchor="end" font-size="20" font-weight="700" fill="#10223f" stroke="none">µSv/h</text><rect x="66" y="77" width="24" height="20" rx="4"/><rect x="98" y="77" width="24" height="20" rx="4"/><rect x="130" y="77" width="24" height="20" rx="4"/><rect x="66" y="107" width="24" height="20" rx="4"/><rect x="98" y="107" width="24" height="20" rx="4"/><rect x="130" y="107" width="24" height="20" rx="4"/><rect x="66" y="137" width="24" height="20" rx="4"/><rect x="98" y="137" width="24" height="20" rx="4"/><rect x="130" y="137" width="24" height="20" rx="4" fill="#1c4fb0"/><path d="M190 34h64l24 24v114h-88z" fill="#fff"/><path d="M254 34v24h24"/><path d="M204 78l5 5 9-10M204 104l5 5 9-10M204 130l5 5 9-10"/><path d="M228 80h36M228 106h36M228 132h26" stroke="#8fb0e6"/></svg>';
 
+// Vidéo d'information : fichier, durée, date de mise en ligne et texte lu (transcription affichée sous la vidéo).
+const VIDEO = '/downloads/video-consignes-radiv.mp4';
+const VIDEO_IMAGE = '/img/video-consignes.webp';
+const VIDEO_DUREE = [1, 14];
+const VIDEO_DATE = '2026-12-28';
+const VIDEO_TITRE = 'Après une radiothérapie interne : comprendre les consignes en vidéo';
+const VIDEO_RESUME = 'Vidéo d\'une minute pour les patients et leurs proches : pourquoi des précautions après une radiothérapie interne, pour qui, et pendant combien de temps.';
+const VIDEO_TEXTE = [
+    'Cette patiente vient de recevoir une radiothérapie interne vectorisée. Pendant quelques jours, son corps émet un faible rayonnement.',
+    'Pour elle, ce rayonnement fait partie du traitement. Pour ses proches, il n\'apporte aucun bénéfice. On cherche donc à l\'éviter, autant que possible.',
+    'Deux gestes simples suffisent souvent : garder un peu de distance, et limiter le temps passé tout près d\'elle.',
+    'Pendant quelques jours, certains contacts sont à limiter : dormir dans un même lit, rester près d\'un enfant en bas âge, partager un trajet ou un poste de travail.',
+    'On est plus prudent avec les enfants et les femmes enceintes, plus sensibles au rayonnement.',
+    'Et de jour en jour, le rayonnement diminue. Le produit perd naturellement de sa radioactivité, et le corps l\'élimine.',
+    'Ces consignes sont des mesures de précaution, pas le signe d\'un danger. Soutenir la personne traitée reste possible, en suivant les consignes de l\'équipe.',
+    'La durée dépend du traitement et de chaque situation. C\'est votre équipe de médecine nucléaire qui vous la donne. Une question ? Parlez-en avec elle.',
+];
+
 // La page de garde peut-elle être servie ? Sans .htaccess (autre serveur qu'Apache), oui.
 function ready(): bool
 {
@@ -84,16 +102,20 @@ a:focus-visible{outline:3px solid #10223f;outline-offset:3px}
 .fiches{list-style:none;margin:0;padding:0;border:1px solid #b9ddd6;border-radius:16px;overflow:hidden}
 .fiches li+li{border-top:1px solid #cfe6e1}
 .fiches a{display:flex;align-items:center;gap:20px;padding:16px 20px;color:inherit;text-decoration:none}.fiches a:focus-visible{outline-offset:-4px}
-.fiches li:first-child a{background:#dcf3ee}.fiches a:hover{background:#eef8f6}.fiches a:hover strong{text-decoration:underline}
+.fiches a:hover{background:#eef8f6}.fiches a:hover strong{text-decoration:underline}
 .fiches img,.sans-image{flex:none;width:118px;height:80px;object-fit:cover;border-radius:12px;background:#dcf3ee}
 .fiches strong{display:block;font-family:Archivo,"Segoe UI",sans-serif;font-size:22px;line-height:1.25;color:#10223f}.fiches small{display:block;margin-top:2px;font-size:17px;color:#46566d}
+.fiches .double{padding:16px 20px 20px;background:#dcf3ee}.fiches .deux{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
+.fiches .deux a{gap:16px;padding:12px;background:#fff;border:2px solid #0c6b62;border-radius:14px}.fiches .deux strong{font-size:20px;color:#0c6b62}
+.vignette{position:relative;flex:none;display:flex}.vignette::after{content:"";position:absolute;inset:0;margin:auto;width:38px;height:38px;border-radius:50%;background:#0c6b62 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6.5v11l9-5.5z' fill='%23fff'/%3E%3C/svg%3E") center/26px no-repeat;border:2px solid #fff}
+.video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:14px;background:#dcf3ee}.texte h2{margin:26px 0 8px;font-size:22px}.texte p{margin:0 0 10px;max-width:75ch;font-size:18px}
 .fleche{margin-left:auto;color:#0c6b62;font-size:24px;font-weight:700}
 .avis{margin:22px 0 0;padding:12px 16px;border:1px solid #e6c36a;border-radius:12px;background:#fff4d6;font-size:17px}
 @media (max-width:700px){
 .top{padding:12px 16px;flex-wrap:wrap;gap:4px 16px}.brand{font-size:30px}.brand-mark{height:40px}.legal{font-size:15px}.legal a:first-child{margin-left:0}
 .intro{padding:4px 16px 16px}.intro h1,.page h1{font-size:24px}.intro p,.sous{font-size:16px}
 .choix{grid-template-columns:1fr}.moitie{padding:22px 16px}.moitie img{width:210px;height:125px;margin-bottom:12px}.trait{width:230px;height:130px;margin-bottom:10px}.moitie h2{font-size:25px}.moitie p{font-size:16px;margin-bottom:14px}
-.page{padding:4px 16px 28px}.fiches a{gap:12px;padding:12px}.fiches img,.sans-image{width:76px;height:58px}.fiches strong{font-size:18px}.fiches small{font-size:15px}
+.page{padding:4px 16px 28px}.fiches a{gap:12px;padding:12px}.fiches img,.sans-image{width:76px;height:58px}.fiches strong,.fiches .deux strong{font-size:18px}.fiches .double{padding:12px}.fiches .deux{grid-template-columns:1fr;gap:10px;margin-top:10px}.fiches small{font-size:15px}
 }
 </style>
 </head>
@@ -132,7 +154,11 @@ function patient_html(): string
     $item = static fn (string $href, string $title, string $text, string $image): string => '<li><a href="' . esc($href) . '">'
         . ($image !== '' ? picture($image, 354, 240) : '<span class="sans-image"></span>')
         . '<span><strong>' . esc($title) . '</strong><small>' . esc($text) . '</small></span><span class="fleche" aria-hidden="true">→</span></a></li>' . "\n";
-    $list = $item('/patient/comprendre-les-consignes', 'Comprendre les consignes', 'Pour tous les traitements : pourquoi des précautions, pour qui et combien de temps. À lire en premier.', 'tuile-patients');
+    // Fiche générale : une tuile, deux liens (la page à lire, la vidéo).
+    [$min, $sec] = VIDEO_DUREE;
+    $list = '<li class="double"><strong>Comprendre les consignes</strong><small>Pour tous les traitements : pourquoi des précautions, pour qui et combien de temps. À voir en premier.</small><div class="deux">'
+        . '<a href="/patient/comprendre-les-consignes">' . picture('tuile-patients', 354, 240) . '<span><strong>Lire les informations</strong><small>La fiche illustrée</small></span></a>'
+        . '<a href="/patient/video-consignes"><span class="vignette">' . picture('video-consignes', 1280, 720) . '</span><span><strong>Regarder la vidéo</strong><small>' . $min . ' min ' . $sec . ', sous-titrée</small></span></a></div></li>' . "\n";
     foreach (Fiches\published_list() as $fiche) {
         [$title, $text, $image] = ($fiche['tile'] ?? []) + [(string) ($fiche['menu'] ?? $fiche['h1']), (string) ($fiche['menu_description'] ?? ''), ''];
         $list .= $item('/patient/' . $fiche['slug'], $title, $text, $image);
@@ -143,5 +169,21 @@ function patient_html(): string
         '<main class="page"><a class="retour" href="/">← Accueil</a><h1>Informations pour les patients et leurs proches</h1><p class="sous">Choisissez la fiche qui vous concerne.</p>' . "\n"
         . '<ul class="fiches">' . "\n" . $list . "</ul>\n"
         . '<p class="avis">Ces informations sont générales : <strong>suivez toujours les consignes données par votre équipe</strong> de médecine nucléaire.</p></main>'
+    );
+}
+
+// Page /patient/video-consignes : la vidéo, son texte et le lien vers la fiche générale. Rien n'est téléchargé avant l'appui sur « lecture ».
+function video_html(): string
+{
+    $text = implode('', array_map(static fn (string $p): string => '<p>' . esc($p) . "</p>\n", VIDEO_TEXTE));
+    return page(
+        'Vidéo : comprendre les consignes après radiothérapie interne',
+        VIDEO_RESUME,
+        '<main class="page"><a class="retour" href="/patient">← Toutes les fiches</a><h1>' . esc(VIDEO_TITRE) . '</h1><p class="sous">Pour les patients et leurs proches, quel que soit le traitement.</p>' . "\n"
+        . '<video class="video" controls playsinline preload="none" width="1280" height="720" poster="' . VIDEO_IMAGE . '" aria-label="' . esc(VIDEO_TITRE) . '"><source src="' . VIDEO . '" type="video/mp4">'
+        . '<a href="' . VIDEO . '">Télécharger la vidéo</a></video>' . "\n"
+        . '<p class="avis">Ces informations sont générales : <strong>suivez toujours les consignes données par votre équipe</strong> de médecine nucléaire.</p>' . "\n"
+        . '<section class="texte"><h2>Le texte de la vidéo</h2>' . "\n" . $text
+        . '<p><a class="retour" href="/patient/comprendre-les-consignes">Lire la fiche complète : comprendre les consignes →</a></p></section></main>'
     );
 }
