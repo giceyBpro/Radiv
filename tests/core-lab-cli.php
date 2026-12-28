@@ -31,7 +31,8 @@ switch ($action) {
         ]);
         $out = ['staged' => $files];
         break;
-    case 'test': $out = CoreLab\run_tests('test@example.org'); break;
+    case 'test': $out = CoreLab\run_tests('test@example.org', (string) $arg); break;
+    case 'age': $out = CoreLab\candidate_age((string) $arg); break;
     case 'apply': $out = CoreLab\apply('test@example.org'); break;
     case 'restore': $out = CoreLab\restore_previous_locked('test@example.org'); break;
     case 'unpin': $out = CoreLab\unpin('test@example.org'); break;
