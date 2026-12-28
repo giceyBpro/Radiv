@@ -3,7 +3,7 @@
 // Un faux site est assemblé dans un dossier temporaire (backend/ + moteur installé) ; chaque action tourne dans son
 // propre processus PHP (le candidat ne peut être chargé qu'une fois par processus). Aucun réseau.
 // Usage: node tests/test-core-lab.js
-const { execFileSync } = require('child_process');
+const { execFileSync, spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -128,5 +128,34 @@ t('champ supprimé de la réponse → rupture détectée', r.verdict === 'bloqua
 // 7. Compte rendu lisible
 t('compte rendu : verdict, titres et explications présents', r.headline.length > 20 && r.tests.every((x) => x.title && x.what && x.result));
 
-fs.rmSync(site, { recursive: true, force: true });
-process.exit(failures ? 1 : 0);
+// 8. Ancienneté du candidat : historique GitHub (faux serveur), sinon dates de téléchargement et de mise à jour du site
+(async () => {
+  const PORT = 8119;
+  fs.writeFileSync(path.join(site, 'gh.php'), `<?php $u = $_SERVER['REQUEST_URI']; $s = str_contains($u, str_repeat('b', 40) . '...') ? 'behind' : (str_contains($u, str_repeat('c', 40) . '...') ? 'ahead' : null); if (!$s || !str_contains($u, '/giceyBpro/Radiv/compare/') || isset($_SERVER['HTTP_AUTHORIZATION'])) { http_response_code(404); exit; } header('Content-Type: application/json'); echo json_encode(['status' => $s]);`);
+  const srv = spawn('php', ['-S', `127.0.0.1:${PORT}`, path.join(site, 'gh.php')], { stdio: 'ignore' });
+  await new Promise((ok) => setTimeout(ok, 800));
+  process.env.UPDATE_GITHUB_API_URL = `http://127.0.0.1:${PORT}`;
+  try {
+    r = candidate((d) => fs.writeFileSync(path.join(d, 'VERSION'), '2.4.0\n'));
+    const meta = php('state') && path.join(site, 'data/var/core-lab/candidate/meta.json');
+    const setMeta = (x) => fs.writeFileSync(meta, JSON.stringify({ ...JSON.parse(fs.readFileSync(meta, 'utf8')), ...x }));
+    const installed = (x) => fs.writeFileSync(path.join(site, 'data/var/version.json'), JSON.stringify({ ref: 'main', at: '2026-12-01T10:00:00Z', ...x }));
+    installed({ sha: 'b'.repeat(40) });
+    t('candidat d\'un autre dépôt : ancienneté non évaluée', php('age') === '');
+    setMeta({ repo: 'giceyBpro/Radiv', fetched_at: '2026-12-20T10:00:00Z' });
+    t('commit antérieur au commit installé → plus ancien, malgré un numéro plus grand (lecture sans jeton)', php('age') === 'behind');
+    r = php('test', 'behind');
+    t('…signalé dans le verdict et dans le test d\'identité, avec l\'origine du candidat', /^ATTENTION, candidat plus ancien/.test(r.headline) && test(r, 'identite').status === 'warn' && /PLUS ANCIEN/.test(test(r, 'identite').result) && /giceyBpro\/Radiv@essai/.test(test(r, 'identite').details[0]), r.headline);
+    installed({ sha: 'c'.repeat(40) });
+    t('commit postérieur → rien à signaler', php('age') === '');
+    installed({ sha: 'd'.repeat(40) });
+    t('GitHub sans réponse, candidat téléchargé après la mise à jour du site → rien à signaler', php('age') === '');
+    setMeta({ fetched_at: '2026-10-27T10:00:00Z' });
+    t('GitHub sans réponse, candidat téléchargé avant la mise à jour du site → signalé', php('age') === 'before-update');
+    t('…dans le verdict', /^ATTENTION, candidat téléchargé avant/.test(php('test', 'before-update').headline));
+  } finally {
+    srv.kill();
+    fs.rmSync(site, { recursive: true, force: true });
+  }
+  process.exit(failures ? 1 : 0);
+})();

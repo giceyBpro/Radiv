@@ -139,7 +139,9 @@ function do_core_test(): bool
 {
     $admin = core_guard();
     if ($admin === null) return false;
-    $report = CoreLab\run_tests($admin['email']);
+    // Jeton de la configuration s'il y en a un (sinon lecture anonyme) : sert seulement à savoir si le candidat est plus ancien que le moteur en service.
+    $token = Config\env('CORE_GITHUB_TOKEN') ?: Config\env('UPDATE_GITHUB_TOKEN');
+    $report = CoreLab\run_tests($admin['email'], CoreLab\candidate_age($token));
     return core_done(($report['ok'] ?? false)
         ? ['ok' => $report['verdict'] !== 'bloquant', 'message' => 'Tests terminés : ' . $report['headline']]
         : ['ok' => false, 'message' => (string) ($report['message'] ?? 'Tests impossibles.')]);

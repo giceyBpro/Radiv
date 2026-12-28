@@ -445,7 +445,32 @@ function t(string $id, string $title, string $what, string $status, string $resu
     return ['id' => $id, 'title' => $title, 'what' => $what, 'status' => $status, 'result' => $result, 'details' => array_slice($details, 0, 40), 'more' => max(0, count($details) - 40)];
 }
 
-function run_tests(string $by): array
+// Le candidat est-il plus ancien que le moteur en service ? Le numéro de VERSION ne suffit pas (il a déjà été remis à 1.0.0) : c'est l'historique
+// du dépôt qui répond (comparaison GitHub entre le commit installé et celui du candidat). Sans réponse (réseau, droits, commit inconnu), un candidat
+// téléchargé avant la dernière mise à jour du site est signalé. Retourne 'behind' (plus ancien), 'before-update' (téléchargé avant) ou ''.
+function candidate_age(string $token): string
+{
+    $meta = read_json(candidate_dir() . '/meta.json');
+    $pin = pin();
+    $site = $pin ?? (Updater\current_version() ?? []);
+    $repo = (string) ($pin ? ($pin['repo'] ?? '') : Updater\repo());
+    $base = (string) ($site['sha'] ?? '');
+    $head = (string) ($meta['sha'] ?? '');
+    if (!$meta || strcasecmp($repo, (string) ($meta['repo'] ?? '')) !== 0 || $base === $head) return '';
+    if (preg_match('/^[0-9a-f]{40}$/', $base) === 1 && preg_match('/^[0-9a-f]{40}$/', $head) === 1) {
+        $headers = Updater\gh_headers($token);
+        if ($token === '') array_shift($headers); // dépôt public : lisible sans jeton
+        $response = Http\fetch(Updater\api_base() . "/repos/{$repo}/compare/{$base}...{$head}?per_page=1", ['headers' => $headers, 'timeout_ms' => 10000]);
+        $data = $response && $response['status'] === 200 ? json_decode($response['body'], true) : null;
+        if (is_array($data) && isset($data['status'])) return $data['status'] === 'behind' ? 'behind' : '';
+    }
+    $fetched = strtotime((string) ($meta['fetched_at'] ?? ''));
+    $updated = strtotime((string) ($site['at'] ?? ''));
+    return $fetched && $updated && $fetched < $updated ? 'before-update' : '';
+}
+
+// $age : résultat de candidate_age().
+function run_tests(string $by, string $age = ''): array
 {
     @set_time_limit(180);
     $meta = read_json(candidate_dir() . '/meta.json');
@@ -462,12 +487,18 @@ function run_tests(string $by): array
 
     // 1. Identité
     $same = engine_hash($active) === $meta['hash'];
+    $origin = ['Origine du candidat : ' . $meta['repo'] . '@' . $meta['ref'] . ' (' . substr((string) $meta['sha'], 0, 7) . '), téléchargé le ' . ($meta['fetched_at'] ?? '?')];
     if ($candVersion === '0.0.0') {
         $tests[] = t('identite', 'Identité du candidat', 'Vérifie le fichier VERSION.', 'warn', 'Fichier VERSION absent ou invalide (attendu : 1.2.3).');
+    } elseif ($age !== '' && !$same) {
+        $tests[] = t('identite', 'Identité du candidat', 'Compare la version, le contenu et l\'ancienneté du candidat à ceux du moteur en service.', 'warn',
+            ($age === 'behind' ? 'Candidat PLUS ANCIEN que le moteur en service, quel que soit son numéro de version : l\'appliquer serait un retour en arrière.'
+                : 'Candidat téléchargé AVANT la dernière mise à jour du site : il est peut-être plus ancien que le moteur en service. Téléchargez-le à nouveau.')
+            . " Moteur en service : {$activeVersion} ; candidat : {$candVersion}.", $origin);
     } else {
         $tests[] = t('identite', 'Identité du candidat', 'Compare la version et le contenu du candidat à ceux du moteur en service.', 'ok',
             $same ? 'Le candidat est identique au moteur en service.'
-                : "Moteur en service : {$activeVersion} ; candidat : {$candVersion}" . ($candMajor !== $activeMajor ? " — changement de majeure ({$activeMajor} → {$candMajor}) : des écarts de résultats sont possibles." : ($candVersion === $activeVersion ? ' — même numéro de version mais contenu différent : pensez à incrémenter VERSION.' : '.')));
+                : "Moteur en service : {$activeVersion} ; candidat : {$candVersion}" . ($candMajor !== $activeMajor ? " — changement de majeure ({$activeMajor} → {$candMajor}) : des écarts de résultats sont possibles." : ($candVersion === $activeVersion ? ' — même numéro de version mais contenu différent : pensez à incrémenter VERSION.' : '.')), $origin);
     }
 
     // 2. Sécurité du code
@@ -744,6 +775,9 @@ function finish(array $meta, array $tests, float $started, string $by, string $a
     } else {
         $verdict = 'compatible';
         $headline = 'Compatible : mêmes données, mêmes résultats, mêmes réponses que le moteur en service.' . ($warn ? ' ' . count($warn) . ' remarque(s) à lire.' : '');
+    }
+    foreach ($tests as $x) {
+        if ($x['id'] === 'identite' && $x['status'] === 'warn' && $meta['version'] !== '0.0.0') $headline = 'ATTENTION, ' . (str_contains($x['result'], 'PLUS ANCIEN') ? 'candidat plus ancien que le moteur en service' : 'candidat téléchargé avant la dernière mise à jour du site') . '. ' . $headline;
     }
     $report = [
         'ok' => true, 'generated_at' => Measurements\now_iso(), 'by' => $by,
