@@ -38,7 +38,7 @@ install.php, update.php   installation web (seule méthode) et mise à jour de s
 |---|---|
 | `/` (sans fichier) | **Page de garde**, écrite par `backend/src/lib/accueil.php` : « Je suis soignant » (calculateur, et liens vers ses langues actives) ou « Je suis patient ou proche » (fiches). |
 | `/patient` (sans fichier) | **Choix de la fiche** (`accueil.php`) : la fiche générale d'abord (une tuile, deux liens : la fiche à lire et la vidéo), puis les fiches publiées, avec titre, sous-titre et vignette du champ `tile` de `fiches_data.php` (`public/img/tuile-*.webp`). |
-| `/patient/video-consignes` (sans fichier) | **Vidéo « Comprendre les consignes »** (`accueil.php`, constantes `VIDEO…` : fichier, durée, date, texte lu affiché sous la vidéo et repris dans le JSON-LD `VideoObject`). Fichier : `downloads/video-consignes-radiv.mp4` (moins de 10 Mo, limite par fichier des mises à jour) ; image : `img/video-consignes.webp`. Rien n'est téléchargé avant la lecture. |
+| `/patient/video-consignes` (sans fichier) | **Vidéo « Comprendre les consignes »** (`accueil.php`, constantes `VIDEO…` : fichier, durée, date, texte lu affiché sous la vidéo et repris dans le JSON-LD `VideoObject`). Fichier : `downloads/video-consignes-radiv.mp4` (moins de 10 Mo, limite par fichier des mises à jour) ; image : `img/video-consignes.webp`. Les fiches publiées sont listées sous le lecteur. Rien n'est téléchargé avant la lecture. |
 | `index.html` | Calculateur (`/calculateur`) : saisie dosimétrique, calcul des consignes, résultat interactif. |
 | `print.html` | Version imprimable A4 du résultat (PDF, image, copie). |
 | `xplore.html` | Page de téléchargement des modèles Xplore RIS (questionnaire QUDEM + insertion automatique). |

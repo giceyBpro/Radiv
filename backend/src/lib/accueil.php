@@ -22,18 +22,20 @@ const DESSIN_SOIGNANT = '<svg class="trait" viewBox="0 0 330 190" aria-hidden="t
 // Vidéo d'information : fichier, durée, date de mise en ligne et texte lu (transcription affichée sous la vidéo).
 const VIDEO = '/downloads/video-consignes-radiv.mp4';
 const VIDEO_IMAGE = '/img/video-consignes.webp';
-const VIDEO_DUREE = [1, 14];
+const VIDEO_DUREE = [1, 36];
 const VIDEO_DATE = '2026-12-28';
 const VIDEO_TITRE = 'Après une radiothérapie interne : comprendre les consignes en vidéo';
-const VIDEO_RESUME = 'Vidéo d\'une minute pour les patients et leurs proches : pourquoi des précautions après une radiothérapie interne, pour qui, et pendant combien de temps.';
+const VIDEO_RESUME = 'Vidéo d\'une minute et demie pour les patients et leurs proches : pourquoi des précautions après une radiothérapie interne, pour qui, et pendant combien de temps.';
 const VIDEO_TEXTE = [
     'Cette patiente vient de recevoir une radiothérapie interne vectorisée. Pendant quelques jours, son corps émet un faible rayonnement.',
     'Pour elle, ce rayonnement fait partie du traitement. Pour ses proches, il n\'apporte aucun bénéfice. On cherche donc à l\'éviter, autant que possible.',
-    'Deux gestes simples suffisent souvent : garder un peu de distance, et limiter le temps passé tout près d\'elle.',
+    'Pour limiter ce rayonnement, deux gestes simples : garder un peu de distance, et limiter le temps passé tout près d\'elle.',
     'Pendant quelques jours, certains contacts sont à limiter : dormir dans un même lit, rester près d\'un enfant en bas âge, partager un trajet ou un poste de travail.',
     'On est plus prudent avec les enfants et les femmes enceintes, plus sensibles au rayonnement.',
     'Et de jour en jour, le rayonnement diminue. Le produit perd naturellement de sa radioactivité, et le corps l\'élimine.',
+    'Une petite partie du produit peut aussi se retrouver sur la peau ou les objets : c\'est le risque de contamination. Des gestes d\'hygiène simples permettent de le maîtriser, comme bien se laver les mains.',
     'Ces consignes sont des mesures de précaution, pas le signe d\'un danger. Soutenir la personne traitée reste possible, en suivant les consignes de l\'équipe.',
+    'Chaque traitement a ses particularités. Retrouvez la fiche qui vous concerne sur radiv.fr, et suivez les consignes de votre équipe.',
     'La durée dépend du traitement et de chaque situation. C\'est votre équipe de médecine nucléaire qui vous la donne. Une question ? Parlez-en avec elle.',
 ];
 
@@ -148,21 +150,29 @@ function home_html(): string
     );
 }
 
-// Page /patient : la fiche générale d'abord, puis les fiches publiées (jamais un brouillon).
-function patient_html(): string
+// Fiches publiées (jamais un brouillon), une ligne par traitement : pages /patient et /patient/video-consignes.
+function fiches_items(): string
 {
     $item = static fn (string $href, string $title, string $text, string $image): string => '<li><a href="' . esc($href) . '">'
         . ($image !== '' ? picture($image, 354, 240) : '<span class="sans-image"></span>')
         . '<span><strong>' . esc($title) . '</strong><small>' . esc($text) . '</small></span><span class="fleche" aria-hidden="true">→</span></a></li>' . "\n";
+    $list = '';
+    foreach (Fiches\published_list() as $fiche) {
+        [$title, $text, $image] = ($fiche['tile'] ?? []) + [(string) ($fiche['menu'] ?? $fiche['h1']), (string) ($fiche['menu_description'] ?? ''), ''];
+        $list .= $item('/patient/' . $fiche['slug'], $title, $text, $image);
+    }
+    return $list;
+}
+
+// Page /patient : la fiche générale d'abord, puis les fiches publiées (jamais un brouillon).
+function patient_html(): string
+{
     // Fiche générale : une tuile, deux liens (la page à lire, la vidéo).
     [$min, $sec] = VIDEO_DUREE;
     $list = '<li class="double"><strong>Comprendre les consignes</strong><small>Pour tous les traitements : pourquoi des précautions, pour qui et combien de temps. À voir en premier.</small><div class="deux">'
         . '<a href="/patient/comprendre-les-consignes">' . picture('tuile-patients', 354, 240) . '<span><strong>Lire les informations</strong><small>La fiche illustrée</small></span></a>'
         . '<a href="/patient/video-consignes"><span class="vignette">' . picture('video-consignes', 1280, 720) . '</span><span><strong>Regarder la vidéo</strong><small>' . $min . ' min ' . $sec . ', sous-titrée</small></span></a></div></li>' . "\n";
-    foreach (Fiches\published_list() as $fiche) {
-        [$title, $text, $image] = ($fiche['tile'] ?? []) + [(string) ($fiche['menu'] ?? $fiche['h1']), (string) ($fiche['menu_description'] ?? ''), ''];
-        $list .= $item('/patient/' . $fiche['slug'], $title, $text, $image);
-    }
+    $list .= fiches_items();
     return page(
         'Radiothérapie interne : fiches pour patients et proches',
         'Fiches pour les patients et leurs proches après une radiothérapie interne : hyperthyroïdie, cancers de la thyroïde et de la prostate, précautions à la maison.',
@@ -172,9 +182,10 @@ function patient_html(): string
     );
 }
 
-// Page /patient/video-consignes : la vidéo, son texte et le lien vers la fiche générale. Rien n'est téléchargé avant l'appui sur « lecture ».
+// Page /patient/video-consignes : la vidéo, les fiches par traitement, son texte et le lien vers la fiche générale. Rien n'est téléchargé avant l'appui sur « lecture ».
 function video_html(): string
 {
+    $fiches = fiches_items();
     $text = implode('', array_map(static fn (string $p): string => '<p>' . esc($p) . "</p>\n", VIDEO_TEXTE));
     return page(
         'Vidéo : comprendre les consignes après radiothérapie interne',
@@ -183,6 +194,7 @@ function video_html(): string
         . '<video class="video" controls playsinline preload="none" width="1280" height="720" poster="' . VIDEO_IMAGE . '" aria-label="' . esc(VIDEO_TITRE) . '"><source src="' . VIDEO . '" type="video/mp4">'
         . '<a href="' . VIDEO . '">Télécharger la vidéo</a></video>' . "\n"
         . '<p class="avis">Ces informations sont générales : <strong>suivez toujours les consignes données par votre équipe</strong> de médecine nucléaire.</p>' . "\n"
+        . ($fiches !== '' ? '<section class="texte"><h2>Les fiches par traitement</h2><ul class="fiches">' . "\n" . $fiches . "</ul></section>\n" : '')
         . '<section class="texte"><h2>Le texte de la vidéo</h2>' . "\n" . $text
         . '<p><a class="retour" href="/patient/comprendre-les-consignes">Lire la fiche complète : comprendre les consignes →</a></p></section></main>'
     );
