@@ -182,6 +182,27 @@ function patient_html(): string
     );
 }
 
+// Statistiques anonymes de la vidéo (POST /api/video-vue, voir pageviews.php) : lecture lancée, puis moitié et 90 % réellement lus, une fois
+// chacun par ouverture de la page. Les passages sautés ne comptent pas.
+const VIDEO_SCRIPT = <<<'JS'
+<script>
+(function () {
+  var v = document.querySelector('video.video'), sent = {};
+  if (!v || !navigator.sendBeacon) return;
+  function send(e) { if (!sent[e]) { sent[e] = 1; navigator.sendBeacon('/api/video-vue', e); } }
+  function check() {
+    var s = 0, i;
+    for (i = 0; i < v.played.length; i++) s += v.played.end(i) - v.played.start(i);
+    if (s >= v.duration * 0.5) send('moitie');
+    if (s >= v.duration * 0.9) send('fin');
+  }
+  v.addEventListener('playing', function () { send('lecture'); });
+  v.addEventListener('timeupdate', check);
+  v.addEventListener('ended', check);
+})();
+</script>
+JS;
+
 // Page /patient/video-consignes : la vidéo, les fiches par traitement, son texte et le lien vers la fiche générale. Rien n'est téléchargé avant l'appui sur « lecture ».
 function video_html(): string
 {
@@ -196,6 +217,6 @@ function video_html(): string
         . '<p class="avis">Ces informations sont générales : <strong>suivez toujours les consignes données par votre équipe</strong> de médecine nucléaire.</p>' . "\n"
         . ($fiches !== '' ? '<section class="texte"><h2>Les fiches par traitement</h2><ul class="fiches">' . "\n" . $fiches . "</ul></section>\n" : '')
         . '<section class="texte"><h2>Le texte de la vidéo</h2>' . "\n" . $text
-        . '<p><a class="retour" href="/patient/comprendre-les-consignes">Lire la fiche complète : comprendre les consignes →</a></p></section></main>'
+        . '<p><a class="retour" href="/patient/comprendre-les-consignes">Lire la fiche complète : comprendre les consignes →</a></p></section></main>' . "\n" . VIDEO_SCRIPT
     );
 }
