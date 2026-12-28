@@ -19,6 +19,7 @@ const PAGES = [
     '/calculateur' => ['index.html', '1.0', 'monthly'],
     '/patient' => ['', '0.9', 'monthly', 'Informations pour les patients et leurs proches'],
     '/patient/comprendre-les-consignes' => ['patient.html', '0.9', 'monthly', 'Informations pour le patient et l\'entourage après une radiothérapie interne vectorisée (RIV)'],
+    '/patient/video-consignes' => ['', '0.8', 'monthly', 'Après une radiothérapie interne : comprendre les consignes en vidéo'],
     '/legal' => ['mentions-legales.html', '0.3', 'yearly', 'Mentions légales, conditions d\'utilisation et données personnelles'],
 ];
 
@@ -33,6 +34,7 @@ function page_for_path(string $path): ?string
         '/calculateur' => '/calculateur',
         '/patient', '/patient.html' => '/patient',
         '/patient/comprendre-les-consignes' => '/patient/comprendre-les-consignes',
+        '/patient/video-consignes' => '/patient/video-consignes',
         '/legal', '/mentions-legales.html' => '/legal',
         default => null,
     };
@@ -51,7 +53,11 @@ function render(string $publicPath, string $lang = 'fr'): ?string
         $file = rtrim(Config\web_root(), '/') . '/' . $name;
         $html = is_file($file) ? @file_get_contents($file) : false;
     } else {
-        $html = $publicPath === '/' ? \Radiv\Accueil\home_html() : \Radiv\Accueil\patient_html();
+        $html = match ($publicPath) {
+            '/' => \Radiv\Accueil\home_html(),
+            '/patient/video-consignes' => \Radiv\Accueil\video_html(),
+            default => \Radiv\Accueil\patient_html(),
+        };
     }
     if (!is_string($html) || $html === '') return null;
     // Ici le site est en service (en maintenance, app.php répond avant d'arriver ici) : le « portail » de maintenance de l'accueil
@@ -179,6 +185,13 @@ function json_ld(string $publicPath, string $site, string $url, string $name, st
             'inLanguage' => 'fr', 'isPartOf' => ['@id' => $site . '/#website'], 'dateModified' => $modified !== '' ? $modified : null,
         ], static fn ($v) => $v !== null);
         if ($publicPath === '/patient/comprendre-les-consignes') $graph[] = breadcrumb($site, $url, 'Comprendre les consignes');
+        if ($publicPath === '/patient/video-consignes') {
+            [$min, $sec] = \Radiv\Accueil\VIDEO_DUREE;
+            $graph[] = breadcrumb($site, $url, 'Vidéo : comprendre les consignes');
+            $graph[] = ['@type' => 'VideoObject', '@id' => $url . '#video', 'name' => \Radiv\Accueil\VIDEO_TITRE, 'description' => \Radiv\Accueil\VIDEO_RESUME,
+                'thumbnailUrl' => $site . \Radiv\Accueil\VIDEO_IMAGE, 'contentUrl' => $site . \Radiv\Accueil\VIDEO, 'uploadDate' => \Radiv\Accueil\VIDEO_DATE . 'T12:00:00+01:00',
+                'duration' => 'PT' . $min . 'M' . $sec . 'S', 'inLanguage' => 'fr', 'transcript' => implode(' ', \Radiv\Accueil\VIDEO_TEXTE), 'publisher' => ['@id' => $site . '/#publisher']];
+        }
     }
     return (string) json_encode(['@context' => 'https://schema.org', '@graph' => $graph], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
 }

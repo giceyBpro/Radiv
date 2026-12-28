@@ -226,7 +226,7 @@ function render_patient(array $q): array
         if ($q['days'] === '1') $label = 'Aujourd\'hui';
     }
     $days = PageViews\read_days($from, $to);
-    $names = ['/patient' => 'Liste des fiches', '/patient/comprendre-les-consignes' => 'Comprendre les consignes (fiche générale)'];
+    $names = ['/patient' => 'Liste des fiches', '/patient/comprendre-les-consignes' => 'Comprendre les consignes (fiche générale)', '/patient/video-consignes' => 'Comprendre les consignes (vidéo)'];
     foreach (Fiches\published_list() as $f) $names['/patient/' . $f['slug']] = $f['tile'][0] . ' : ' . $f['tile'][1];
     $rows = array_fill_keys(array_keys($names), [0, 0, 0]);
     $other = ['/' => 0, '/calculateur' => 0];

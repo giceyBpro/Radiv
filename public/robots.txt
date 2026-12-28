@@ -8,3 +8,5 @@ Allow: /api/public-config
 Disallow: /api/
 # Modèles Xplore (fichiers XML) : à télécharger, pas à indexer
 Disallow: /downloads/
+# Vidéo d'information pour les patients
+Allow: /downloads/video-

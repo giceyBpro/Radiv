@@ -37,7 +37,8 @@ install.php, update.php   installation web (seule méthode) et mise à jour de s
 | Fichier | Description |
 |---|---|
 | `/` (sans fichier) | **Page de garde**, écrite par `backend/src/lib/accueil.php` : « Je suis soignant » (calculateur, et liens vers ses langues actives) ou « Je suis patient ou proche » (fiches). |
-| `/patient` (sans fichier) | **Choix de la fiche** (`accueil.php`) : la fiche générale d'abord, puis les fiches publiées, avec titre, sous-titre et vignette du champ `tile` de `fiches_data.php` (`public/img/tuile-*.webp`). |
+| `/patient` (sans fichier) | **Choix de la fiche** (`accueil.php`) : la fiche générale d'abord (une tuile, deux liens : la fiche à lire et la vidéo), puis les fiches publiées, avec titre, sous-titre et vignette du champ `tile` de `fiches_data.php` (`public/img/tuile-*.webp`). |
+| `/patient/video-consignes` (sans fichier) | **Vidéo « Comprendre les consignes »** (`accueil.php`, constantes `VIDEO…` : fichier, durée, date, texte lu affiché sous la vidéo et repris dans le JSON-LD `VideoObject`). Fichier : `downloads/video-consignes-radiv.mp4` (moins de 10 Mo, limite par fichier des mises à jour) ; image : `img/video-consignes.webp`. Rien n'est téléchargé avant la lecture. |
 | `index.html` | Calculateur (`/calculateur`) : saisie dosimétrique, calcul des consignes, résultat interactif. |
 | `print.html` | Version imprimable A4 du résultat (PDF, image, copie). |
 | `xplore.html` | Page de téléchargement des modèles Xplore RIS (questionnaire QUDEM + insertion automatique). |
@@ -49,7 +50,7 @@ install.php, update.php   installation web (seule méthode) et mise à jour de s
 | `test-api.html` | Page de test manuel des endpoints API. |
 | `config.js` | Configuration runtime (URLs API/site) générée par `install.php` (jamais écrasée par les mises à jour). |
 | `vendor/` | Polices et bibliothèques d'impression hébergées sur le site (aucun CDN ; licences dans `vendor/LICENSES.txt`). |
-| `downloads/` | Modèles Xplore à importer dans un RIS Xplore (voir `xplore.html`). |
+| `downloads/` | Modèles Xplore à importer dans un RIS Xplore (voir `xplore.html`) et vidéo d'information des patients. |
 | `robots.txt` | Autorise l'indexation des pages publiques (voir [Référencement](#référencement)). |
 
 `install.php` ajoute dans `.htaccess` des raccourcis sans `.html` pour ces pages : `/legal`, `/contact`, `/print`, `/doc` (→ `api-fonctionnement.html`),
@@ -79,7 +80,7 @@ externe pointait vers elles, et elles ne sont liées depuis aucune page publique
 - **`sitemap.xml`** est servi par le backend (toutes les pages indexables, avec leur date de dernière modification) ; `install.php` en écrit aussi une version statique
   de repli.
 - **`robots.txt`** : tout est autorisé sauf `/api/` (les deux adresses `/api/config` et `/api/public-config` restent lisibles, y compris avec `?lang=…` pour `/en/` et `/de/`, pour que les robots puissent afficher la
-  page) et `/downloads/` (modèles XML). L'adresse de l'administration n'y figure volontairement pas : le fichier est public. La ligne `Sitemap:` est ajoutée à
+  page) et `/downloads/` (modèles XML ; la vidéo d'information reste autorisée). L'adresse de l'administration n'y figure volontairement pas : le fichier est public. La ligne `Sitemap:` est ajoutée à
   l'installation et conservée par les mises à jour.
 - **Vitesse** : le `.htaccess` active la compression (`mod_deflate`) et le cache navigateur (`mod_expires` : polices 1 an, images 1 mois, scripts et styles 1 heure). Les pages HTML sont revalidées à chaque visite (`Cache-Control: no-cache`, bloc `# Pages HTML toujours revalidées v1`), et `app.js` est appelé avec une version (`app.js?v=…`, empreinte de son contenu : `node tests/check-asset-version.js --fix` après toute modification) pour qu'une mise à jour s'applique sans attendre l'expiration du cache.
   Les polices et bibliothèques sont hébergées par le site (aucune requête vers un tiers). Une adresse `www` ↔ sans `www` redirige vers l'adresse officielle
